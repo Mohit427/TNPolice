@@ -17,7 +17,7 @@ def pages():
         page.click("button", no_wait_after=True)
         page.wait_for_timeout(500)
         out["blocked"] = list(b.blocked)
-    srv.shutdown()
+    srv.shutdown(); srv.server_close()
     return out
 
 

@@ -93,4 +93,5 @@ class _Handler(BaseHTTPRequestHandler):
 def start() -> ThreadingHTTPServer:
     srv = ThreadingHTTPServer(("127.0.0.1", settings.DEMO_PORT), _Handler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
+    state["server"] = srv
     return srv

@@ -13,7 +13,7 @@ def cases():
         run = pipeline.investigate(pipeline.add_site("http://" + h))
         r = db.row("SELECT * FROM runs WHERE id=?", (run,))
         out[h] = {**r, "data": json.loads(r["data"]), "flags": {f["rule_id"] for f in db.rows("SELECT rule_id FROM flags WHERE run_id=?", (run,))}}
-    srv.shutdown()
+    srv.shutdown(); srv.server_close()
     return out
 
 
@@ -79,7 +79,7 @@ def test_agent_follows_a_redirect_to_the_real_site(monkeypatch):
     srv = demo.start()
     sid = pipeline.add_site("http://nilabank.test/")
     pipeline.investigate(sid)
-    srv.shutdown()
+    srv.shutdown(); srv.server_close()
     pipeline._follow_leads(sid)
     s = db.row("SELECT * FROM sites WHERE id=?", (queued[0],))
     assert s["domain"] == "nilabank-kyc.test" and "redirect" in s["origin"]

@@ -7,14 +7,20 @@ import openpyxl
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.app import auth, db, settings
+from backend.app import auth, db, demo, settings
 from backend.app.main import app
 
 
 @pytest.fixture(scope="module")
 def api():
-    with TestClient(app) as c:
-        yield c
+    try:
+        with TestClient(app) as c:
+            yield c
+    finally:  # later test files expect the practice sites in their original state, and the port free
+        demo.state["evolved"] = False
+        if demo.state.get("server"):
+            demo.state["server"].shutdown()
+            demo.state["server"].server_close()
 
 
 def sign_in(c, user):
