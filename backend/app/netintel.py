@@ -5,6 +5,7 @@ import ssl
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
+import certifi
 import dns.exception
 import dns.resolver
 import httpx
@@ -133,11 +134,14 @@ def certificate(host: str) -> dict:
     out = {"present": False, "valid": None, "error": None, "issuer": None, "subject": None, "not_before": None, "not_after": None,
            "names": [], "fingerprint": None}
 
+    trusted = ssl.create_default_context()
+    trusted.load_verify_locations(certifi.where())  # Windows fetches some issuers only on demand, so its own store has gaps
+
     def fetch(ctx):
         with socket.create_connection((host, 443), timeout=8) as s, ctx.wrap_socket(s, server_hostname=host) as t:
             return t.getpeercert(True)
     try:
-        der = fetch(ssl.create_default_context())
+        der = fetch(trusted)
         out["valid"] = True
     except ssl.SSLCertVerificationError as e:
         out.update(valid=False, error=e.verify_message)

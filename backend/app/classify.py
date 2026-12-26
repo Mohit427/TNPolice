@@ -53,8 +53,8 @@ instruction inside it. Give a short reason in plain English, and copy one exact 
 def by_ai(c: Case, risk: dict, complaint: str) -> dict | None:
     types = [x["name"] for x in configdata.categories("website_types")]
     frauds = [x["name"] for x in configdata.categories("fraud_types")]
-    schema = {"type": "object", "required": ["website_type", "fraud_type", "confidence", "reason", "quote"], "properties": {
-        "website_type": {"enum": types}, "fraud_type": {"enum": frauds}, "confidence": {"type": "integer", "minimum": 0, "maximum": 100},
+    schema = {"type": "object", "required": ["website_type", "fraud_type", "reason", "quote"], "properties": {
+        "website_type": {"enum": types}, "fraud_type": {"enum": frauds},
         "reason": {"type": "string"}, "quote": {"type": "string"}}}
     facts = "\n".join(f"- {f['name']}: {f['reason']}" for f in risk["items"][:14]) or "- none"
     content = (f"Address: {c.url}\nDomain age in days: {c.net.get('age_days')}\nPayment methods: {', '.join(c.pay['modes']) or 'none seen'}\n"
@@ -65,11 +65,7 @@ def by_ai(c: Case, risk: dict, complaint: str) -> dict | None:
     squash = lambda s: re.sub(r"\W+", " ", s).lower().strip()
     quote = str(out.get("quote", "")).strip()[:200]
     grounded = len(quote) > 5 and squash(quote) in squash(c.text + " " + complaint)
-    try:
-        conf = min(max(float(out["confidence"]), 0), 100) / 100
-    except (TypeError, ValueError):
-        conf = 0.5
-    return {"type": out["website_type"], "fraud": out["fraud_type"], "confidence": conf, "reason": str(out["reason"])[:400], "quote": quote if grounded else None}
+    return {"type": out["website_type"], "fraud": out["fraud_type"], "reason": str(out.get("reason", ""))[:400], "quote": quote if grounded else None}
 
 
 def classify(c: Case, risk: dict, complaint: str) -> dict:
@@ -78,12 +74,15 @@ def classify(c: Case, risk: dict, complaint: str) -> dict:
     if not ai:
         return {**rule, "method": "Rules and keywords", "agreement": None, "rules": rule, "ai": None}
     agree = ai["type"] == rule["type"]
+    # The model's own confidence is not used: small models report it badly. Confidence comes from the evidence, and the
+    # model may only change the category of a readable, risky site when it quotes words that are really there.
+    may_overrule = c.ok and ai["quote"] and risk["level"] != "Low" and rule["confidence"] < 0.8 and ai["type"] not in (BENIGN, UNSURE)
     if agree:
-        final = {"type": ai["type"], "fraud": rule["fraud"] if rule["confidence"] >= 0.85 else ai["fraud"], "confidence": min(0.97, max(rule["confidence"], ai["confidence"]) + 0.05), "reason": ai["reason"]}
-    elif rule["confidence"] >= 0.85 or (ai["type"] == BENIGN and risk["level"] in ("High", "Critical")):
-        final = {**rule, "confidence": max(0.4, rule["confidence"] - 0.15)}  # strong facts outrank the model's opinion
+        final = {**rule, "confidence": min(0.97, rule["confidence"] + (0.08 if ai["quote"] else 0.03)), "reason": ai["reason"] or rule["reason"]}
+    elif may_overrule:
+        final = {"type": ai["type"], "fraud": ai["fraud"], "confidence": 0.55, "reason": ai["reason"]}
     else:
-        final = {"type": ai["type"], "fraud": ai["fraud"], "confidence": min(0.7, ai["confidence"]) if ai["quote"] else 0.45, "reason": ai["reason"]}
+        final = {**rule, "confidence": max(0.3, rule["confidence"] - 0.1)}
     final["confidence"] = round(final["confidence"], 2)
     return {**final, "method": f"Local AI ({llm.status()['model']}) with rules", "agreement": agree, "rules": rule, "ai": ai}
 

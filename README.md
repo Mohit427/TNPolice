@@ -64,7 +64,7 @@ Each rule has a weight from 0 to 100. Two numbers are shown:
 
 A check that can't be made, such as page content on a site that is down, counts neither way. An officer can reject a flag, and the score updates. Weights, thresholds, wording rules, categories and blacklist sources are edited in **Settings** by an administrator.
 
-The local AI never sets a score. It reads complaints, suggests a category and helps choose which page to open. Any value it reports that isn't in the source text is dropped.
+The local AI never sets a score. It reads complaints, suggests a category and helps choose which page to open. Any value it reports that is not in the source text is dropped. It can change the category the rules chose only for a risky site it could read, when the rules are unsure, and when it quotes words that are really on the page.
 
 ## Safety and evidence
 
