@@ -1,7 +1,7 @@
 # Red-flag rules. Loaded into the database on first run, then editable in Settings.
 # weight: how strongly the flag alone points to fraud, 0 to 100.
 # kind builtin: the check is in backend/app/risk.py. kind pattern: any regex below matching the target raises the flag.
-thresholds: {medium: 25, high: 50, critical: 75}
+thresholds: {medium: 30, high: 60, critical: 90}
 rules:
   # Domain and infrastructure
   - {id: recent_domain, grp: Domain & infrastructure, name: Domain recently registered, weight: 30, params: {days: 180}}

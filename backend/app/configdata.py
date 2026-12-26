@@ -38,7 +38,7 @@ def seed() -> None:
 
 
 def thresholds() -> dict:
-    return db.get_setting("thresholds") or {"medium": 25, "high": 50, "critical": 75}
+    return db.get_setting("thresholds") or {"medium": 30, "high": 60, "critical": 90}
 
 
 def categories(kind: str) -> list[dict]:

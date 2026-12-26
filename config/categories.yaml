@@ -28,7 +28,7 @@ fraud_types:
   - {name: Cryptocurrency fraud, keywords: [usdt, bitcoin, crypto, mining, airdrop, trc20]}
   - {name: Loan fraud, keywords: [loan, processing fee, cibil, emi]}
   - {name: Job / task fraud, keywords: [job, work from home, task, registration fee, salary, hiring]}
-  - {name: Online shopping fraud, keywords: [cart, order, delivery, shipping, off, sale]}
+  - {name: Online shopping fraud, keywords: [cart, order, delivery, shipping, '% off', sale]}
   - {name: Customer-care / refund fraud, keywords: [customer care, refund, helpline, toll free]}
   - {name: Lottery / prize fraud, keywords: [won, lucky draw, prize, lottery, spin]}
   - {name: Illegal gambling / betting, keywords: [bet, casino, rummy, satta, odds]}
