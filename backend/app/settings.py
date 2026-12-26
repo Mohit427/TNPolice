@@ -1,0 +1,18 @@
+"""Paths and environment settings. Everything the app stores stays under DATA_DIR."""
+import os
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+CONFIG_DIR = ROOT / "config"
+DEMO_DIR = ROOT / "demo"
+DATA_DIR = Path(os.environ.get("CP_DATA_DIR", ROOT / "data"))
+EVIDENCE_DIR = DATA_DIR / "evidence"
+NOTICE_DIR = DATA_DIR / "notices"
+DB_PATH = DATA_DIR / "patrol.db"
+
+OLLAMA_URL = os.environ.get("CP_OLLAMA_URL", "http://127.0.0.1:11434")
+DEMO_MODE = os.environ.get("CP_DEMO", "1") == "1"
+DEMO_PORT = int(os.environ.get("CP_DEMO_PORT", "9100"))
+
+for d in (DATA_DIR, EVIDENCE_DIR, NOTICE_DIR):
+    d.mkdir(parents=True, exist_ok=True)
