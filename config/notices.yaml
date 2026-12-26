@@ -1,0 +1,20 @@
+# Text for draft notices. An officer picks nothing here: the template follows the category the officer confirmed.
+# Legal references are a starting point and must be checked by the unit's legal officer before a notice is issued.
+hours: 3
+basis: >-
+  Section 79(3)(b) of the Information Technology Act, 2000, read with Rule 3(1)(d) of the Information Technology (Intermediary
+  Guidelines and Digital Media Ethics Code) Rules, 2021, as amended.
+signatory: Officer not below the rank of Deputy Inspector General of Police, specially authorised by the Appropriate Government
+templates:
+  phishing: {title: Phishing and theft of credentials, act: collects bank or identity credentials by posing as a trusted organisation, law: 'Sections 66C and 66D of the Information Technology Act, 2000; Sections 318 and 319 of the Bharatiya Nyaya Sanhita, 2023'}
+  impersonation: {title: Impersonation of an organisation, act: uses the name and appearance of an organisation it does not belong to in order to deceive the public, law: 'Section 66D of the Information Technology Act, 2000; Section 319 of the Bharatiya Nyaya Sanhita, 2023'}
+  government: {title: False government identity, act: presents itself as a government service and collects money or personal details from the public, law: 'Section 66D of the Information Technology Act, 2000; Sections 318 and 319 of the Bharatiya Nyaya Sanhita, 2023; the Emblems and Names (Prevention of Improper Use) Act, 1950'}
+  investment: {title: Fraudulent investment scheme, act: invites deposits by promising returns that no genuine investment can assure, law: 'Section 66D of the Information Technology Act, 2000; Section 318 of the Bharatiya Nyaya Sanhita, 2023; the Banning of Unregulated Deposit Schemes Act, 2019; the Securities and Exchange Board of India Act, 1992'}
+  loan: {title: Fraudulent loan offer, act: demands fees in advance for loans it does not provide, law: 'Section 66D of the Information Technology Act, 2000; Section 318 of the Bharatiya Nyaya Sanhita, 2023; the Reserve Bank of India Act, 1934'}
+  job: {title: Fraudulent job offer, act: collects registration fees for jobs that do not exist, law: 'Section 66D of the Information Technology Act, 2000; Section 318 of the Bharatiya Nyaya Sanhita, 2023'}
+  shopping: {title: Fraudulent online shop, act: takes payment for goods with no intention of delivering them, law: 'Section 66D of the Information Technology Act, 2000; Section 318 of the Bharatiya Nyaya Sanhita, 2023'}
+  support: {title: False customer support, act: poses as a customer-care service to obtain money or remote access, law: 'Section 66D of the Information Technology Act, 2000; Sections 318 and 319 of the Bharatiya Nyaya Sanhita, 2023'}
+  malware: {title: Distribution of harmful software, act: distributes software intended to take control of or steal data from devices, law: 'Sections 43, 66 and 66C of the Information Technology Act, 2000'}
+  gambling: {title: Unlawful online gambling, act: offers online betting or gambling for money, law: 'the Tamil Nadu Prohibition of Online Gambling and Regulation of Online Games Act, 2022; the Promotion and Regulation of Online Gaming Act, 2025'}
+  illegal: {title: Unlawful content, act: hosts content that is unlawful to publish or transmit, law: 'Sections 67, 67A and 67B of the Information Technology Act, 2000, as applicable'}
+  cheating: {title: Cheating using a computer resource, act: deceives the public in order to obtain money or personal details, law: 'Section 66D of the Information Technology Act, 2000; Section 318 of the Bharatiya Nyaya Sanhita, 2023'}

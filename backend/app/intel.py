@@ -120,15 +120,14 @@ def complaints_for(domain: str, key: str | None = None) -> list[dict]:
         WHERE (i.type='domain' AND i.norm=?) OR (i.type IN ('url','social_url') AND i.norm=?) ORDER BY c.reported_on""", (domain, key or ""))
 
 
-def domain_status(url: str, domain: str, bl: dict, site_id: int | None = None) -> dict:
+def domain_status(url: str, domain: str, bl: dict) -> dict:
     """One headline status, plus every status that applies."""
     entry = db.row("SELECT * FROM domain_intel WHERE domain=?", (domain,))
     seen = complaints_for(domain)
     all_ = []
     if whitelisted(host_of(url)):
         all_.append("Whitelisted or Benign")
-    if entry and entry["status"] == "Previously Actioned" or db.row(
-            "SELECT 1 x FROM notices n JOIN sites s ON s.id=n.site_id WHERE s.domain=? AND s.id<>?", (domain, site_id or 0)):
+    if entry and entry["status"] == "Previously Actioned":
         all_.append("Previously Actioned")
     if entry and entry["status"] == "Blacklisted" or bl["status"] in ("Confirmed Blacklisted", "Reported"):
         all_.append("Blacklisted")

@@ -4,7 +4,7 @@ import logging
 import queue
 import threading
 
-from . import classify, correlate, db, importer, intel, llm, netintel, payments, settings
+from . import classify, correlate, db, importer, intel, llm, monitor, netintel, payments, settings
 from .capture import Browser, next_links
 from .domains import host_of, is_ip, normalise_url, registered, social_platform, url_key
 from .risk import Case, assess
@@ -82,7 +82,7 @@ def investigate(site_id: int, kind: str = "investigation") -> int:
     folder = settings.EVIDENCE_DIR / f"site-{site_id}" / f"run-{run}"
 
     bl = intel.blacklist(url, domain)
-    status = intel.domain_status(url, domain, bl, site_id)
+    status = intel.domain_status(url, domain, bl)
     white = intel.whitelisted(site["host"]) and site["kind"] == "website"
     looks = [] if white or site["kind"] == "profile" else intel.lookalikes(domain)
     say("Check our records", f"{', '.join(status['all'])}. Named in {len(status['complaints'])} complaint(s). Blacklist: {bl['status']}."
@@ -138,6 +138,13 @@ def investigate(site_id: int, kind: str = "investigation") -> int:
     linked = sorted({r["domain"] for r in rel["shared"]})
     say("Find linked sites", f"Linked to {', '.join(linked[:6])}." if linked else "No shared server, account or contact with other sites in our records.")
 
+    previous = db.row("SELECT data, level FROM runs WHERE id=?", (site["current_run"],)) if site["current_run"] else None
+    now_facts = {"pages": pages, "net": net, "payment": pay, "blacklist": bl, "related": rel}
+    if previous:
+        changes = monitor.compare(json.loads(previous["data"]), now_facts)
+        monitor.raise_alerts(site_id, changes)
+        say("Compare with last check", "; ".join(c["message"] for c in changes) or "Nothing important has changed.")
+
     narrative = complaint_text(domain, site["key"])
     case = Case(url, domain, site["kind"], pages, net, pay, looks, bl, status, rel, similar, history(site_id), white)
     risk = assess(case, narrative)
@@ -161,7 +168,16 @@ def investigate(site_id: int, kind: str = "investigation") -> int:
                 if e:
                     con.execute("INSERT INTO evidence(run_id,kind,path,sha256,url,captured_at) VALUES(?,?,?,?,?,?)",
                                 (run, kind_, f"{data['folder']}/{e['path']}", e["sha256"], p["final_url"], p["accessed_at"]))
-        con.execute("UPDATE sites SET status='done', current_run=?, last_checked=? WHERE id=?", (run, db.now(), site_id))
+        # A site that has gone offline keeps its last readable run on show, so the evidence and score stay in view
+        keep_old = previous and not case.ok and any(p["outcome"] == "OK" for p in json.loads(previous["data"])["pages"])
+        con.execute("UPDATE sites SET status='done', current_run=?, availability=?, last_checked=? WHERE id=?",
+                    (site["current_run"] if keep_old else run, pages[0]["outcome"], db.now(), site_id))
+        if previous and not keep_old:
+            con.execute("""UPDATE flags SET officer_state=(SELECT o.officer_state FROM flags o WHERE o.run_id=? AND o.rule_id=flags.rule_id)
+                WHERE run_id=? AND EXISTS(SELECT 1 FROM flags o WHERE o.run_id=? AND o.rule_id=flags.rule_id)""", (site["current_run"], run, site["current_run"]))
+    if previous and previous["level"] != risk["level"] and case.ok:
+        monitor.raise_alerts(site_id, [{"kind": "Risk level", "severity": "high" if risk["level"] in ("High", "Critical") else "low", "before": previous["level"],
+                                        "after": risk["level"], "message": f"Risk level went from {previous['level']} to {risk['level']}"}])
     if site["kind"] == "website" and not white:
         correlate.remember(domain, items, f"run {run}")
     return run
@@ -185,12 +201,11 @@ def _process_complaint(cid: int) -> None:
 
 
 def _worker() -> None:
-    from . import monitor
     while True:
         kind, ident = jobs.get()
         progress["current"] = {"kind": kind, "id": ident}
         try:
-            {"complaint": _process_complaint, "site": investigate, "recheck": monitor.recheck}[kind](ident)
+            {"complaint": _process_complaint, "site": investigate, "recheck": lambda i: investigate(i, "recheck")}[kind](ident)
         except Exception as e:
             log.exception("Job failed: %s %s", kind, ident)
             if kind != "complaint":
@@ -204,7 +219,7 @@ def _worker() -> None:
 
 
 def start_worker() -> None:
-    for s in db.rows("SELECT id FROM sites WHERE status IN ('queued','running')"):  # resume after a restart
+    for s in db.rows("SELECT id FROM sites WHERE status IN ('queued','running','rechecking')"):  # resume after a restart
         db.execute("UPDATE sites SET status='queued' WHERE id=?", (s["id"],))
         enqueue("site", s["id"])
     for c in db.rows("SELECT id FROM complaints WHERE extraction IS NULL"):
