@@ -1,0 +1,35 @@
+# Names that fraudsters copy, with the domains that are really theirs. Used for look-alike and false-identity checks.
+brands:
+  - {name: State Bank of India, tokens: [sbi, onlinesbi, statebank], domains: [sbi.co.in, onlinesbi.sbi, sbi.bank.in, statebankofindia.com]}
+  - {name: HDFC Bank, tokens: [hdfc, hdfcbank], domains: [hdfcbank.com, hdfc.bank.in]}
+  - {name: ICICI Bank, tokens: [icici, icicibank], domains: [icicibank.com, icici.bank.in]}
+  - {name: Axis Bank, tokens: [axisbank], domains: [axisbank.com, axis.bank.in]}
+  - {name: Indian Bank, tokens: [indianbank], domains: [indianbank.in, indianbank.bank.in]}
+  - {name: Paytm, tokens: [paytm], domains: [paytm.com, paytmbank.com]}
+  - {name: PhonePe, tokens: [phonepe], domains: [phonepe.com]}
+  - {name: Amazon, tokens: [amazon], domains: [amazon.in, amazon.com]}
+  - {name: Flipkart, tokens: [flipkart], domains: [flipkart.com]}
+  - {name: India Post, tokens: [indiapost], domains: [indiapost.gov.in]}
+  - {name: TANGEDCO, tokens: [tangedco, tneb], domains: [tangedco.org, tnebnet.org, tnpdcl.org]}
+  - {name: Income Tax Department, tokens: [incometax], domains: [incometax.gov.in]}
+  - {name: Zerodha, tokens: [zerodha], domains: [zerodha.com]}
+  - {name: Groww, tokens: [groww], domains: [groww.in]}
+  - {name: Government of India, tokens: [pmkisan, pmyojana, digitalindia, uidai], domains: [gov.in, nic.in, india.gov.in, uidai.gov.in]}
+  # Made-up brands used by the demo sites
+  - {name: Nila National Bank, tokens: [nilabank, nilanationalbank], domains: [nilabank.example], demo: true}
+government_domains: [gov.in, nic.in]
+government_phrases: ['government of india', 'govt. of india', 'government of tamil nadu', 'ministry of', 'pradhan mantri', 'official government']
+whitelist: [google.com, youtube.com, wikipedia.org, cybercrime.gov.in, rbi.org.in, sebi.gov.in, npci.org.in, microsoft.com, apple.com, irctc.co.in]
+free_hosts: [web.app, firebaseapp.com, blogspot.com, wordpress.com, wixsite.com, weebly.com, netlify.app, vercel.app, pages.dev, github.io, glitch.me, 000webhostapp.com, godaddysites.com, square.site, sites.google.com, herokuapp.com, onrender.com, webflow.io]
+gateways:
+  - {name: Razorpay, domains: [razorpay.com, rzp.io]}
+  - {name: PayU, domains: [payu.in, payumoney.com, payubiz.in]}
+  - {name: Cashfree, domains: [cashfree.com]}
+  - {name: CCAvenue, domains: [ccavenue.com]}
+  - {name: Paytm Gateway, domains: [securegw.paytm.in, paytm.in, paytmpayments.com]}
+  - {name: PhonePe Gateway, domains: [phonepe.com]}
+  - {name: Instamojo, domains: [instamojo.com]}
+  - {name: BillDesk, domains: [billdesk.com]}
+  - {name: Stripe, domains: [stripe.com]}
+  - {name: PayPal, domains: [paypal.com, paypal.me]}
+  - {name: Easebuzz, domains: [easebuzz.in]}

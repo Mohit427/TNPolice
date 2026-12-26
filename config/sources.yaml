@@ -1,0 +1,5 @@
+# Blacklist and threat-intelligence sources. kind file: a CSV in this folder or an absolute path. kind url: a feed that is
+# downloaded only when an administrator presses Sync. Use only sources the Cyber Crime Wing is authorised to use.
+sources:
+  - {name: Internal blacklist, kind: file, location: internal_blacklist.csv, reliability: 95, default_status: Confirmed Blacklisted, enabled: true, note: Domains confirmed by the unit}
+  - {name: OpenPhish community feed, kind: url, location: 'https://raw.githubusercontent.com/openphish/public_feed/refs/heads/main/feed.txt', reliability: 80, default_status: Reported, enabled: false, note: Phishing links reported in the last few hours}

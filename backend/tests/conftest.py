@@ -6,9 +6,10 @@ os.environ["CP_OLLAMA_URL"] = "http://127.0.0.1:9"  # nothing listens here, so t
 
 import pytest
 
-from backend.app import db
+from backend.app import configdata, db
 
 
 @pytest.fixture(autouse=True, scope="session")
 def _db():
     db.init()
+    configdata.seed()

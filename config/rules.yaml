@@ -1,0 +1,82 @@
+# Red-flag rules. Loaded into the database on first run, then editable in Settings.
+# weight: how strongly the flag alone points to fraud, 0 to 100.
+# kind builtin: the check is in backend/app/risk.py. kind pattern: any regex below matching the target raises the flag.
+thresholds: {medium: 25, high: 50, critical: 75}
+rules:
+  # Domain and infrastructure
+  - {id: recent_domain, grp: Domain & infrastructure, name: Domain recently registered, weight: 30, params: {days: 180}}
+  - {id: registration_hidden, grp: Domain & infrastructure, name: Registration details unavailable or privacy protected, weight: 8}
+  - {id: malicious_host, grp: Domain & infrastructure, name: Hosting or IP linked to known malicious infrastructure, weight: 40}
+  - {id: shared_infra, grp: Domain & infrastructure, name: Several suspicious domains on the same infrastructure, weight: 25}
+  - {id: lookalike, grp: Domain & infrastructure, name: Look-alike or typosquatting domain, weight: 35}
+  - {id: blacklist_match, grp: Domain & infrastructure, name: Blacklist or threat-intelligence match, weight: 55}
+  - {id: weak_ssl, grp: Domain & infrastructure, name: Missing or suspicious SSL certificate, weight: 12}
+  - {id: infra_changes, grp: Domain & infrastructure, name: Frequent DNS or IP changes, weight: 18}
+  - {id: free_host, grp: Domain & infrastructure, name: Hosted on a free site builder or raw IP address, weight: 12}
+  # Website content
+  - id: false_claims
+    grp: Website content
+    name: False or misleading claims
+    weight: 18
+    kind: pattern
+    target: page
+    patterns:
+      - '\b(?:rbi|sebi|irdai|govt\.?|government)[\s-]+(?:approved|registered|certified|authori[sz]ed|recogni[sz]ed)\b'
+      - '\b100\s?%\s*(?:genuine|safe|secure|legal|trusted|guaranteed?)\b'
+      - '\b(?:no risk|risk[\s-]?free|zero risk)\b'
+  - {id: fake_identity, grp: Website content, name: Fake government or institutional identity, weight: 40}
+  - id: unrealistic_offer
+    grp: Website content
+    name: Unrealistic offers or returns
+    weight: 32
+    kind: pattern
+    target: page
+    patterns:
+      - '\b(?:double|triple)\s+your\s+(?:money|investment|deposit)\b'
+      - '\b(?:guaranteed|assured|fixed)\s+(?:daily\s+|monthly\s+|weekly\s+)?(?:returns?|profits?|income)\b'
+      - '\b\d{1,3}(?:\.\d+)?\s?%\s*(?:daily|per day|a day|weekly|per week|monthly returns?)\b'
+      - '\b(?:earn|win|get)\s+(?:up\s?to\s+)?(?:rs\.?|inr|₹)\s?[\d,]{4,}\s*(?:daily|per day|a day|from home|instantly)\b'
+      - '\bloan\s+(?:approved\s+)?in\s+\d+\s+min(?:ute)?s?\b'
+      - '\b(?:8|9)\d\s?%\s*off\b'
+      - 'பணம்\s+இரட்டிப்பு'
+  - id: urgent_demand
+    grp: Website content
+    name: Urgent payment demands
+    weight: 22
+    kind: pattern
+    target: page
+    patterns:
+      - '\b(?:within|in)\s+(?:\d+|one|two|24)\s*(?:min(?:ute)?s?|hours?|hrs?)\b[^.]{0,60}\b(?:pay|block|suspend|expire|cancel|disconnect|update)'
+      - '\b(?:pay|act|deposit|update|verify)\b[^.]{0,30}\b(?:immediately|now|today|urgent(?:ly)?)\b'
+      - '\b(?:account|card|sim|connection)\b[^.]{0,30}\b(?:will be|has been|is)\s+(?:blocked|suspended|disconnected|deactivated)\b'
+      - '\boffer\s+(?:ends|expires|valid)\s+(?:in|today|only)\b'
+  - {id: sensitive_info, grp: Website content, name: Requests for sensitive information, weight: 35}
+  - {id: fake_support, grp: Website content, name: Personal mobile or free email shown as official contact, weight: 15}
+  - {id: credential_page, grp: Website content, name: Login or credential collection page on an unverified site, weight: 28}
+  - {id: brand_mismatch, grp: Website content, name: Branding does not match the domain, weight: 25}
+  - {id: cross_redirect, grp: Website content, name: Suspicious redirect to another domain, weight: 15}
+  - {id: new_high_risk, grp: Website content, name: Newly created website with high-risk content, weight: 20, params: {days: 180}}
+  - {id: content_match, grp: Website content, name: Content matches a previously reported fraud website, weight: 45, params: {similarity: 0.6}}
+  # Payment
+  - {id: anon_transfer, grp: Payment, name: Anonymous fund transfer mechanism, weight: 30}
+  - {id: personal_account, grp: Payment, name: Payment to a personal or individual account, weight: 30}
+  - {id: third_party_account, grp: Payment, name: Payment to an unrelated third-party account, weight: 28}
+  - {id: upi_mismatch, grp: Payment, name: UPI ID does not match the claimed business, weight: 28}
+  - {id: multiple_payees, grp: Payment, name: Multiple unrelated payment identifiers, weight: 22}
+  - {id: unknown_pay_link, grp: Payment, name: Payment link goes to an unknown domain, weight: 25}
+  - {id: unknown_gateway, grp: Payment, name: Suspicious or unidentified payment gateway, weight: 25}
+  - {id: unauthorised_gateway, grp: Payment, name: Possible unauthorised payment gateway integration, weight: 15}
+  - {id: gateway_mismatch, grp: Payment, name: Payment gateway and domain mismatch, weight: 20}
+  - {id: hosted_elsewhere, grp: Payment, name: Payment page hosted on a different suspicious domain, weight: 30}
+  - {id: crypto_only, grp: Payment, name: Cryptocurrency-only or hard-to-trace payment, weight: 35}
+  - {id: gift_card, grp: Payment, name: Payment requested by gift card or voucher, weight: 45}
+  - {id: qr_unidentified, grp: Payment, name: QR code without a named beneficiary, weight: 20}
+  - {id: mode_inconsistent, grp: Payment, name: Payment method does not fit the claimed business, weight: 25}
+  - {id: payee_changes, grp: Payment, name: Repeated changes in payment identifiers, weight: 30}
+  - {id: embedded_details, grp: Payment, name: 'Payment details placed in text or images, not a payment interface', weight: 15}
+  # Intelligence correlation
+  - {id: prior_complaints, grp: Intelligence correlation, name: Other NCRP complaints name this website, weight: 30}
+  - {id: prior_reports, grp: Intelligence correlation, name: Previous internal reports, weight: 20}
+  - {id: prior_action, grp: Intelligence correlation, name: Previous blocking or takedown action, weight: 45}
+  - {id: linked_blacklisted, grp: Intelligence correlation, name: Shares identifiers with a blacklisted domain, weight: 35}
+  - {id: repeated_payee, grp: Intelligence correlation, name: Payment identifier repeated in other cases, weight: 35}

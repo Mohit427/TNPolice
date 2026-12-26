@@ -1,0 +1,38 @@
+# Website types and fraud types. Keywords vote on the type when the local AI is not available, and support it when it is.
+website_types:
+  - {name: Phishing website, keywords: [verify your account, confirm your identity, update kyc, enter otp, card number], notice: phishing}
+  - {name: Fake website, keywords: [official website, customer care], notice: cheating}
+  - {name: Impersonation website, keywords: [official, authorised partner], notice: impersonation}
+  - {name: Fake government website, keywords: [government of india, yojana, ministry, subsidy, aadhaar, e-challan, scheme, beneficiary list], notice: government}
+  - {name: Fake banking/financial website, keywords: [net banking, kyc, debit card, reward points, bank account, bank], notice: phishing}
+  - {name: Fake investment/trading website, keywords: [invest, trading, returns, profit, stock tips, ipo, portfolio, deposit, withdraw], notice: investment}
+  - {name: Fake loan website, keywords: [instant loan, loan approved, processing fee, personal loan, cibil, loan], notice: loan}
+  - {name: Fake job/recruitment website, keywords: [work from home, part time job, registration fee, data entry, salary, hiring, vacancy], notice: job}
+  - {name: Fake e-commerce/shopping website, keywords: [add to cart, buy now, '% off', cash on delivery, free shipping, sale, order now], notice: shopping}
+  - {name: Fake customer-care/support website, keywords: [customer care, helpline, toll free, refund, support number, call now], notice: support}
+  - {name: Fake service-provider website, keywords: [booking, electricity bill, courier, parcel, service charge, reconnection], notice: cheating}
+  - {name: Fake social-media/login page, keywords: [log in to continue, followers, forgot password, blue tick], notice: phishing}
+  - {name: Malware/malicious download website, keywords: [download apk, install app, allow unknown sources, .apk], notice: malware}
+  - {name: Scam/fraud landing page, keywords: [congratulations, you have won, lucky draw, claim your prize, spin], notice: cheating}
+  - {name: Gambling/betting-related website, keywords: [bet, betting, casino, rummy, teen patti, odds, jackpot, satta, matka], notice: gambling}
+  - {name: Illegal content website, keywords: [], notice: illegal}
+  - {name: Fraudulent payment website, keywords: [pay now, scan and pay, payment gateway, upload screenshot, utr number], notice: cheating}
+  - {name: Cryptocurrency/virtual-asset scam website, keywords: [usdt, bitcoin, crypto, wallet address, mining, airdrop, trc20], notice: investment}
+  - {name: Other cyber-fraud website, keywords: [], notice: cheating}
+  - {name: Suspicious website – category undetermined, keywords: [], notice: cheating}
+  - {name: Benign/legitimate website, keywords: [], notice: ''}
+fraud_types:
+  - {name: Phishing / credential theft, keywords: [kyc, otp, password, cvv, net banking, verify your account]}
+  - {name: Identity impersonation, keywords: [official, government, ministry, authorised]}
+  - {name: Investment / trading fraud, keywords: [invest, returns, trading, profit, stock, ipo]}
+  - {name: Cryptocurrency fraud, keywords: [usdt, bitcoin, crypto, mining, airdrop, trc20]}
+  - {name: Loan fraud, keywords: [loan, processing fee, cibil, emi]}
+  - {name: Job / task fraud, keywords: [job, work from home, task, registration fee, salary, hiring]}
+  - {name: Online shopping fraud, keywords: [cart, order, delivery, shipping, off, sale]}
+  - {name: Customer-care / refund fraud, keywords: [customer care, refund, helpline, toll free]}
+  - {name: Lottery / prize fraud, keywords: [won, lucky draw, prize, lottery, spin]}
+  - {name: Illegal gambling / betting, keywords: [bet, casino, rummy, satta, odds]}
+  - {name: Malware / remote access, keywords: [apk, install, anydesk, teamviewer, unknown sources]}
+  - {name: Advance-fee fraud, keywords: [advance, processing fee, gst charge, release amount, service charge]}
+  - {name: Undetermined, keywords: []}
+  - {name: None (benign), keywords: []}
