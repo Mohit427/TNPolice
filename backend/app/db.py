@@ -60,7 +60,7 @@ CREATE TABLE IF NOT EXISTS sites(
   id INTEGER PRIMARY KEY, url TEXT NOT NULL, key TEXT UNIQUE NOT NULL, host TEXT, domain TEXT, kind TEXT,
   status TEXT NOT NULL DEFAULT 'queued', monitored INTEGER NOT NULL DEFAULT 0,
   current_run INTEGER, verification TEXT NOT NULL DEFAULT 'Pending', final_type TEXT, final_fraud TEXT,
-  remarks TEXT, reviewed_by TEXT, reviewed_at TEXT, reviewed_run INTEGER, availability TEXT, last_checked TEXT, created_at TEXT, error TEXT);
+  remarks TEXT, reviewed_by TEXT, reviewed_at TEXT, reviewed_run INTEGER, availability TEXT, last_checked TEXT, created_at TEXT, error TEXT, origin TEXT);
 CREATE TABLE IF NOT EXISTS runs(
   id INTEGER PRIMARY KEY, site_id INTEGER NOT NULL REFERENCES sites(id), kind TEXT, started_at TEXT,
   finished_at TEXT, data TEXT NOT NULL DEFAULT '{}', score REAL, percentage REAL, payment_score REAL, level TEXT,

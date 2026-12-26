@@ -61,3 +61,25 @@ def test_ai_values_must_be_in_the_text(monkeypatch):
         {"type": "facebook", "value": "Kaveri Deals", "belongs_to": "suspect"}, {"type": "facebook", "value": "Invented Page", "belongs_to": "suspect"}]})
     hits, _ = extract.extract("I bought from a Facebook page called Kaveri Deals", {})
     assert [h.value for h in hits] == ["Kaveri Deals"]
+
+
+@pytest.mark.parametrize("title,text,brand", [
+    ("Nila National Bank | KYC", "Your account", "Nila National Bank"),
+    ("QuickLoans", "Processing fee UPI: quickpay.desk@paytm", None),
+    ("Corner Shop", "Pay with PhonePe or cash", None)])
+def test_brand_claim_is_not_a_payment_mention(title, text, brand):
+    c = risk.Case("http://a.test/", "a.test", "website", [{"outcome": "OK", "title": title, "text": text, "forms": []}], {}, {}, [], {}, {}, {}, [])
+    got = risk.claimed_brand(c)
+    assert (got and got["name"]) == brand
+
+
+def test_agent_follows_a_redirect_to_the_real_site(monkeypatch):
+    queued = []
+    monkeypatch.setattr(pipeline, "enqueue", lambda k, i: queued.append(i))
+    srv = demo.start()
+    sid = pipeline.add_site("http://nilabank.test/")
+    pipeline.investigate(sid)
+    srv.shutdown()
+    pipeline._follow_leads(sid)
+    s = db.row("SELECT * FROM sites WHERE id=?", (queued[0],))
+    assert s["domain"] == "nilabank-kyc.test" and "redirect" in s["origin"]

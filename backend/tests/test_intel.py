@@ -19,6 +19,8 @@ def test_not_lookalikes(domain):
 
 def test_blacklist_levels():
     sid = db.row("SELECT id FROM blacklist_sources WHERE name='Internal blacklist'")["id"]
+    db.execute("DELETE FROM blacklist_entries")
+    db.execute("UPDATE blacklist_sources SET entries=0, last_sync=NULL")
     assert intel.blacklist("http://bad.top/", "bad.top")["status"] == "Unknown"  # nothing loaded, so we can't say
     intel.load_source(sid, "value,status,category,reason,listed_at\nbad.top,Confirmed Blacklisted,Phishing,Unit case,2026-01-01\n")
     assert intel.blacklist("http://bad.top/x", "bad.top")["status"] == "Confirmed Blacklisted"

@@ -40,7 +40,7 @@ def intel(host: str) -> dict:
     day = lambda n: (date.today() + timedelta(days=n)).isoformat() if n is not None else None
     age, ip = s.get("age_days"), s.get("ip")
     return {
-        "simulated": True, "queried_domain": host,
+        "simulated": True, "queried_domain": host.removeprefix("www."),
         "registration": {"source": "Simulated", "registrar": s.get("registrar"), "created": day(-age) if age is not None else None,
                          "expires": day(s.get("expires_in", 365 - (age or 0) % 365)), "updated": None, "status": s.get("domain_status", ["client transfer prohibited"]),
                          "abuse_email": s.get("abuse"), "contact_email": None, "registrant": s.get("registrant"), "nameservers": s.get("ns", [])},

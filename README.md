@@ -1,0 +1,93 @@
+# Cyber Patrol
+
+An AI-assisted cyber patrolling platform for the Tamil Nadu Police hackathon problem "Agentic AI for Cyber Patrolling & Digital Intelligence".
+
+It reads the daily NCRP complaint file, finds every website, handle and payment ID in it, checks each website safely, scores the risk with a reason for every point, and prepares a draft Section 79(3)(b) notice once an officer has confirmed the finding. Everything runs on one computer.
+
+![A case, with the score, evidence, flags and officer decision](docs/case.png)
+
+## Start it
+
+You need Python 3.11 or newer. [Ollama](https://ollama.com) is optional and adds the local AI.
+
+| Windows | Linux |
+|---|---|
+| Double-click `start.bat` | `./start.sh` |
+
+The first start installs the Python packages and a private copy of Chromium. The dashboard then opens at http://127.0.0.1:8000.
+
+For the local AI, run `ollama pull qwen3.5:2b` once, or `qwen3.5:4b` if the computer has about 4 GB of memory to spare. The app finds the model by itself. Without one, it uses its rules and patterns only, and says so in the sidebar.
+
+Options: `--reset` clears stored data, `--port 8080` changes the port, `--real` turns off the practice websites and demo accounts and creates one administrator with a random password.
+
+## Try it in five minutes
+
+1. Sign in as **Officer** and choose **Load sample complaints**. The 14 complaints are made up.
+2. Watch the queue in the sidebar while the agent works through the sites.
+3. Open **growfast-invest.test**. Look at the deposit page, the QR code and the **Agent log**.
+4. Confirm the red flags, save a decision, and draft the notice.
+5. On **Overview**, choose **Simulate a site change**. The site swaps its server and UPI ID, and **Alerts** shows what changed.
+6. Open **Network** to see which sites share a server or UPI ID.
+
+The practice websites are served by the app itself under `.test` and `.example`, names that never exist on the internet. Their registration and hosting details are simulated and labelled that way. Any real address you add is looked up live.
+
+## How a case moves through the app
+
+```
+Complaint file -> identifiers -> our records -> domain, DNS, hosting, SSL
+   -> safe browser visit (the agent picks the next page) -> payment details -> linked sites
+   -> red flags and score -> suggested category -> OFFICER DECIDES -> draft notice -> monitoring
+```
+
+| Requirement | Where |
+|---|---|
+| a, b. Read NCRP data, extract indicators | `importer.py`, `extract.py`, `llm.py` |
+| c, f. Compare with records, look-alikes, blacklists | `intel.py` |
+| d, n. Safe page visit, screenshots, hashed evidence | `capture.py` |
+| e. Registration, DNS, hosting, SSL | `netintel.py` |
+| g, h. Payment methods and payment risk | `payments.py`, `risk.py` |
+| i, j. Red flags and scoring | `risk.py`, `config/rules.yaml` |
+| k. Website and fraud type | `classify.py` |
+| l. Officer verification | `main.py`, dashboard |
+| m. Linked infrastructure | `correlate.py` |
+| o. Draft notices in DOCX and PDF | `notices.py`, `config/notices.yaml` |
+| p. Monitoring, alerts, CSV and XLSX export | `monitor.py`, `export.py` |
+
+The Python files are in `backend/app`. The dashboard is in `frontend`.
+
+## How the score works
+
+Each rule has a weight from 0 to 100. Two numbers are shown:
+
+- **Weighted risk score**: `100 x (1 - (1 - w1/100) x (1 - w2/100) x ...)` over the flags raised. A strong flag counts more than several weak ones, more flags always raise the score, and it never passes 100. This sets the risk level.
+- **Red-flag percentage**: weight of the flags raised, divided by the weight of every check that could be made.
+
+A check that can't be made, such as page content on a site that is down, counts neither way. An officer can reject a flag, and the score updates. Weights, thresholds, wording rules, categories and blacklist sources are edited in **Settings** by an administrator.
+
+The local AI never sets a score. It reads complaints, suggests a category and helps choose which page to open. Any value it reports that isn't in the source text is dropped.
+
+## Safety and evidence
+
+- The browser sends only read requests. Form submissions and payments are blocked at the network level. Downloads, pop-ups and private network addresses are blocked too.
+- Every screenshot, page source and QR image is stored with its SHA-256 hash. **Verify evidence** checks them again, and a notice can't be drafted from evidence that has changed.
+- A notice needs a confirmed category and at least one confirmed flag. The app never sends it.
+- The complainant's own contact details are left out of the identifier list.
+- Actions go into an activity log in which each entry hashes the one before, so later edits show.
+- There are three roles: analysts investigate and review, officers also draft notices, administrators also change settings.
+
+## Limits
+
+- Notices are drafts. The legal references in `config/notices.yaml` need checking by a legal officer. Notices must be issued by an officer authorised for that purpose.
+- Many real scam sites block automated visits. The app records the reason and doesn't try to get around it.
+- Text inside images is not read, apart from QR codes.
+- Historical DNS needs a paid source. The app builds its own history from its repeat checks.
+- The blacklist starts empty. Upload the unit's list, or turn on a feed, in **Settings**.
+- Files are protected by hashes and sign-in, not encryption. Use disk encryption on the computer that runs it.
+
+## Develop
+
+```
+python -m pytest            # backend tests, including real browser runs against the practice sites
+cd frontend && npm install && npm run build   # rebuild the dashboard
+python demo/make_sample.py  # rebuild the sample complaint file
+```

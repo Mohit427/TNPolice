@@ -76,7 +76,9 @@ def _payee_fits(c: Case, *names) -> bool:
 
 def claimed_brand(c: Case) -> dict | None:
     """A known organisation this site presents itself as, although the domain is not theirs."""
-    head = " ".join(p["title"] for p in c.ok).lower() + " " + (c.ok[0]["text"][:600].lower() if c.ok else "")
+    # Titles and page headers only: a shop that merely accepts PhonePe is not posing as PhonePe
+    head = " ".join(p["title"] + " " + p["text"][:120] for p in c.ok).lower()
+    head = re.sub(r"\S*@\S*|(?:pay|paid|accept|via|using|with|through)\w*\s+(?:by|with|using|via)?\s*\w+", " ", head)
     for b in configdata.brands()["brands"]:
         if intel.in_domain_list(host_of(c.url), b["domains"]):
             return None

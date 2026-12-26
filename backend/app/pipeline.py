@@ -15,7 +15,7 @@ jobs: queue.Queue = queue.Queue()
 progress = {"current": None, "done": 0, "total": 0}
 
 
-def add_site(url: str) -> int | None:
+def add_site(url: str, origin: str | None = None) -> int | None:
     url = normalise_url(url)
     host, key = host_of(url), url_key(url)
     if not host:
@@ -23,7 +23,7 @@ def add_site(url: str) -> int | None:
     kind = "profile" if social_platform(host) else "website"
     domain = host if is_ip(host) else registered(host)
     with db.tx() as con:
-        con.execute("INSERT OR IGNORE INTO sites(url,key,host,domain,kind,created_at) VALUES(?,?,?,?,?,?)", (url, key, host, domain, kind, db.now()))
+        con.execute("INSERT OR IGNORE INTO sites(url,key,host,domain,kind,created_at,origin) VALUES(?,?,?,?,?,?,?)", (url, key, host, domain, kind, db.now(), origin))
         return con.execute("SELECT id FROM sites WHERE key=?", (key,)).fetchone()["id"]
 
 
@@ -86,7 +86,7 @@ def investigate(site_id: int, kind: str = "investigation") -> int:
     white = intel.whitelisted(site["host"]) and site["kind"] == "website"
     looks = [] if white or site["kind"] == "profile" else intel.lookalikes(domain)
     say("Check our records", f"{', '.join(status['all'])}. Named in {len(status['complaints'])} complaint(s). Blacklist: {bl['status']}."
-        + (f" Resembles {looks[0]['match']} ({looks[0]['how'].lower()})." if looks else ""))
+        + (f" Resembles {looks[0]['match']} ({looks[0]['how']})." if looks else ""))
 
     net = netintel.lookup(site["host"])
     host = net["hosting"] or {}
@@ -200,12 +200,31 @@ def _process_complaint(cid: int) -> None:
                     enqueue("site", sid)
 
 
+def _follow_leads(sid: int) -> None:
+    """Queue the other domains a site sends its visitors to. Only one step out from an address someone reported."""
+    site = db.row("SELECT * FROM sites WHERE id=?", (sid,))
+    if site["origin"] or intel.whitelisted(site["host"]):
+        return
+    d = json.loads(db.row("SELECT data FROM runs WHERE id=?", (site["current_run"],))["data"])
+    leads = [(p["final_url"], "redirect") for p in d["pages"] if p["final_url"]] + [(x["url"], "payment link") for x in d["payment"]["links"]]
+    for url, how in leads:
+        host = host_of(url)
+        if registered(host) == site["domain"] or intel.whitelisted(host) or social_platform(host) or db.row("SELECT 1 x FROM sites WHERE domain=?", (registered(host),)):
+            continue
+        new = add_site(url, f"Found by the agent through a {how} on {site['domain']}")
+        if new:
+            Trace(site["current_run"])("Follow a lead", f"Queued {registered(host)}, reached through a {how}.")
+            enqueue("site", new)
+
+
 def _worker() -> None:
     while True:
         kind, ident = jobs.get()
         progress["current"] = {"kind": kind, "id": ident}
         try:
             {"complaint": _process_complaint, "site": investigate, "recheck": lambda i: investigate(i, "recheck")}[kind](ident)
+            if kind == "site":
+                _follow_leads(ident)
         except Exception as e:
             log.exception("Job failed: %s %s", kind, ident)
             if kind != "complaint":
