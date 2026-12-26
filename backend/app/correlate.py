@@ -53,7 +53,7 @@ def related(domain: str, items: list[tuple[str, str]], pay_ids: list[tuple[str, 
                 cache[r["domain"]] = _standing(r["domain"])
             bad, sus, st = cache[r["domain"]]
             shared.append({"kind": kind, "value": value, "domain": r["domain"], "seen_on": r["seen_on"], "bad": bad, "suspicious": sus, "standing": st})
-    for r in db.rows("SELECT DISTINCT domain, seen_on, kind FROM known_infra WHERE kind IN ('redirect','payment_domain') AND value=?", (domain,)):
+    for r in db.rows("SELECT DISTINCT domain, seen_on, kind FROM known_infra WHERE kind IN ('redirect','payment_domain') AND value=? AND domain<>?", (domain, domain)):
         bad, sus, st = cache.setdefault(r["domain"], _standing(r["domain"]))
         shared.append({"kind": r["kind"], "value": domain, "domain": r["domain"], "seen_on": r["seen_on"], "bad": bad, "suspicious": sus, "standing": st})
     own = {x["id"] for x in db.rows("""SELECT DISTINCT s.complaint_id id FROM indicator_sources s JOIN indicators i ON i.id=s.indicator_id

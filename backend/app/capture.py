@@ -152,7 +152,18 @@ class Browser:
         route.continue_()
 
     def visit(self, url: str, name: str) -> dict:
-        """Open one page. Always returns a record, including for failures."""
+        """Open one page. When an https link has no working HTTPS service, the plain http address is tried once."""
+        out = self._open(url, name)
+        if url.startswith("https://") and out["http_status"] is None and out["outcome"] == "Page unavailable":
+            plain = self._open("http://" + url[8:], name)
+            if plain["http_status"]:
+                plain["url"] = url
+                plain["redirects"].insert(0, {"url": url, "status": "no HTTPS service, opened over http"})
+                return plain
+        return out
+
+    def _open(self, url: str, name: str) -> dict:
+        """Open one address. Always returns a record, including for failures."""
         out = {"url": url, "final_url": None, "accessed_at": db.now(), "http_status": None, "scheme": None, "redirects": [],
                "outcome": "Page unavailable", "title": "", "text": "", "forms": [], "links": [], "frames": [], "scripts": [],
                "images": [], "meta": {}, "headers": {}, "qr": [], "screenshot": None, "html": None}

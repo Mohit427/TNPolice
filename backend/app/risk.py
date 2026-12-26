@@ -54,6 +54,10 @@ class Case:
 
 def _quote(text: str, m: re.Match) -> str:
     a, b = max(0, m.start() - 40), min(len(text), m.end() + 40)
+    while a > 0 and not text[a - 1].isspace():  # keep whole words at both ends
+        a -= 1
+    while b < len(text) and not text[b].isspace():
+        b += 1
     return re.sub(r"\s+", " ", text[a:b]).strip()
 
 

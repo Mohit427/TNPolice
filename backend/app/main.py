@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import auth, configdata, correlate, db, demo, export, importer, intel, llm, monitor, notices, pipeline, risk, settings
+from . import auth, configdata, correlate, db, demo, export, importer, intel, llm, monitor, notices, payments, pipeline, risk, settings
 from .domains import registered
 
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -230,6 +230,9 @@ def site(sid: int, u=Depends(analyst)):
         s["evidence"] = db.rows("SELECT * FROM evidence WHERE run_id=? ORDER BY id", (run["id"],))
         s["run"] = {**{k: run[k] for k in ("id", "finished_at", "score", "percentage", "payment_score", "level", "ai_type", "ai_fraud", "ai_confidence")}, "data": d}
         s["verified"] = _verified_scores(s["flags"], d["risk"]["applicable_rules"])
+        if s["kind"] == "website":  # links are looked up again, because a later case may have added some
+            known = [(k["kind"], k["value"]) for k in db.rows("SELECT DISTINCT kind, value FROM known_infra WHERE domain=?", (s["domain"],))]
+            d["related"] = correlate.related(s["domain"], known, payments.identifiers(d["payment"]), s["key"])
         s["addressees"] = notices.addressees(d, s["kind"], s["host"])
     return s
 

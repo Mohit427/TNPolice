@@ -69,7 +69,7 @@ def content(site: dict, run: dict, d: dict, flags: list[dict], evidence: list[di
         "direction": [f"You are asked to {who} within {cfg['hours']} hours of receiving this intimation, without disturbing the evidence.",
                       "Preserve the related registration, access and payment records for 180 days, or longer if a court or authorised agency requires it.",
                       "Confirm the action taken to this office in writing."],
-        "evidence": [(e["kind"].title(), _plain(e["url"]), e["captured_at"][:19].replace("T", " "), e["sha256"]) for e in evidence],
+        "evidence": [({"html": "Page source", "qr": "QR code"}.get(e["kind"], "Screenshot"), _plain(e["url"]), e["captured_at"][:19].replace("T", " "), e["sha256"]) for e in evidence],
         "signatory": cfg["signatory"], "shot": next((settings.EVIDENCE_DIR / e["path"] for e in evidence if e["kind"] == "screenshot"), None)}
 
 
@@ -137,7 +137,7 @@ def write_docx(c: dict, path) -> None:
 
 
 def write_pdf(c: dict, path) -> None:
-    base = ParagraphStyle("b", fontName="Times-Roman", fontSize=11, leading=15, spaceAfter=7)
+    base = ParagraphStyle("b", fontName="Times-Roman", fontSize=11, leading=14, spaceAfter=5)
     bold, small = ParagraphStyle("h", base, fontName="Times-Bold"), ParagraphStyle("s", base, fontSize=8.5, leading=11, spaceAfter=0, wordWrap="CJK")
     cell, head = ParagraphStyle("c", base, fontSize=10, leading=13, spaceAfter=0), ParagraphStyle("t", bold, fontSize=14, alignment=TA_CENTER)
     P = lambda t, s=base: Paragraph(escape(str(t)).replace("\n", "<br/>"), s)
@@ -149,7 +149,7 @@ def write_pdf(c: dict, path) -> None:
     el += [Table([[P(a, cellb), P(b, ParagraphStyle("w", cell, wordWrap="CJK") if " " not in b else cell)] for a, b in c["details"]], [5 * cm, 11.4 * cm], style=grid), Spacer(1, 10), P("Grounds confirmed on review", bold)]
     el += [Paragraph(escape(g), base, bulletText="•") for g in c["grounds"]]
     el += [P("Action requested", bold)] + [P(f"{i}. {g}") for i, g in enumerate(c["direction"], 1)]
-    el += [KeepTogether([Spacer(1, 30), P("Signature: ______________________\nName and designation: ______________________"), P(c["signatory"])]), PageBreak(),
+    el += [KeepTogether([Spacer(1, 18), P("Signature: ______________________\nName and designation: ______________________"), P(c["signatory"])]), PageBreak(),
            P("Annexure: evidence record", bold), Table([[P(x, small) for x in r] for r in [("Type", "Address", "Captured (IST)", "SHA-256"), *c["evidence"]]], [2.2 * cm, 5 * cm, 3.2 * cm, 6 * cm], style=grid, repeatRows=1), Spacer(1, 12)]
     if c["shot"] and c["shot"].exists():
         img, w, h = _shot_size(c["shot"], 16, 14)
