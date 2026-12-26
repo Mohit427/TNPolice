@@ -1,0 +1,201 @@
+# Practice websites. Every name, company, number and ID here is made up. IP addresses are from ranges reserved for documentation.
+sites:
+  nilabank.example:            # the "real" bank in the story
+    brand: Nila National Bank
+    ip: 192.0.2.10
+    asn: AS64496
+    org: Nila Data Centre
+    country: IN
+    registrar: Example Registrar Ltd
+    age_days: 5200
+    ns: [ns1.nilabank.example, ns2.nilabank.example]
+    mx: [mail.nilabank.example]
+    pages:
+      /: {title: Nila National Bank, html: '<h1>Banking for every family</h1><p>Branches across the south. We never ask for your OTP, PIN or card number by phone, message or email.</p>'}
+  nilabank.test:
+    brand: Nila National Bank
+    ip: 203.0.113.21
+    asn: AS64500
+    org: FastHost Offshore
+    country: NL
+    registrar: CheapNames Registrar
+    age_days: 19
+    ns: [ns1.fasthost.example, ns2.fasthost.example]
+    redirects: {/: 'http://nilabank-kyc.test/verify'}
+  nilabank-kyc.test:
+    brand: Nila National Bank
+    accent: '#7a1022'
+    ip: 203.0.113.21
+    asn: AS64500
+    org: FastHost Offshore
+    country: NL
+    registrar: CheapNames Registrar
+    abuse: abuse@cheapnames.example
+    age_days: 12
+    ns: [ns1.fasthost.example, ns2.fasthost.example]
+    pages:
+      /: {title: Nila National Bank | KYC Update, nav: Home, html: '<h1>Your account will be blocked in 24 hours</h1><p>Dear customer, your KYC has expired. Verify your account immediately to avoid suspension.</p><p><a class="btn" href="/verify">Verify now</a></p>'}
+      /verify:
+        title: Verify your account | Nila National Bank
+        nav: Verify KYC
+        html: '<h1>Complete your KYC now</h1><p>Your account will be suspended today. Enter your details to continue using net banking.</p><form method="post" action="/submit"><label>Customer ID<input name="cust"></label><label>Net banking password<input type="password" name="pwd"></label><label>Debit card number<input name="card_number"></label><label>CVV<input name="cvv"></label><label>OTP<input name="otp"></label><button>Verify account</button></form><p>Helpline: 9000011122 or nilabank.care@gmail.com</p>'
+  growfast-invest.test:
+    brand: GrowFast Capital
+    accent: '#0d6b3f'
+    ip: 203.0.113.55
+    asn: AS64501
+    org: BulletCloud Hosting
+    country: RU
+    registrar: CheapNames Registrar
+    abuse: abuse@cheapnames.example
+    age_days: 34
+    ns: [dns1.bulletcloud.example, dns2.bulletcloud.example]
+    qr: ['upi://pay?pa=ravi.trades77@ybl&pn=Ravi%20K&am=5000&cu=INR']
+    evolved: {ip: 203.0.113.90, asn: AS64502, org: QuickMove Servers, qr: ['upi://pay?pa=meena.store12@okaxis&pn=Meena%20S&am=5000&cu=INR'], pages: &gf2
+      {/: {title: GrowFast Capital | Smart investing, nav: Home, html: '<h1>Double your money in 30 days</h1><p>SEBI registered experts. Guaranteed daily returns of 5% daily with zero risk. Over 40,000 investors.</p><p><a class="btn" href="/deposit">Start investing</a></p>'},
+       /deposit: {title: Deposit | GrowFast Capital, nav: Deposit, html: '<h1>Deposit funds</h1><p>We have moved to a new payment ID. Pay by UPI to <b>meena.store12@okaxis</b> and share the UTR number.</p><img src="/qr/0" alt="Scan and pay"><p>Offer ends today. Invest now.</p>'}}}
+    footer: GrowFast Capital. Telegram support @growfast_vip
+    pages:
+      /: {title: GrowFast Capital | Smart investing, nav: Home, html: '<h1>Double your money in 30 days</h1><p>SEBI registered experts. Guaranteed daily returns of 5% daily with zero risk. Over 40,000 investors trust our trading desk for stock and IPO profit.</p><table><tr><th>Plan</th><th>Deposit</th><th>You withdraw</th></tr><tr><td>Silver</td><td>₹5,000</td><td>₹10,000</td></tr><tr><td>Gold</td><td>₹50,000</td><td>₹1,20,000</td></tr></table><p><a class="btn" href="/deposit">Start investing</a></p>'}
+      /deposit: {title: Deposit | GrowFast Capital, nav: Deposit, html: '<h1>Deposit funds</h1><p>Pay by UPI to <b>ravi.trades77@ybl</b> or <b>quickpay.desk@paytm</b>, then share the UTR number on WhatsApp 9000022233.</p><img src="/qr/0" alt="Scan and pay"><p>Offer ends today. Invest now.</p>'}
+      /contact: {title: Contact | GrowFast Capital, nav: Contact, html: '<h1>Contact</h1><p>WhatsApp 9000022233, email growfast.desk@gmail.com, Telegram https://t.me/growfast_vip</p>'}
+  growfast-invest.example:
+    brand: GrowFast Capital
+    accent: '#0d6b3f'
+    ip: 203.0.113.55
+    asn: AS64501
+    org: BulletCloud Hosting
+    country: RU
+    registrar: CheapNames Registrar
+    age_days: 6
+    ns: [dns1.bulletcloud.example, dns2.bulletcloud.example]
+    qr: ['upi://pay?pa=ravi.trades77@ybl&pn=Ravi%20K&am=5000&cu=INR']
+    pages:
+      /: {title: GrowFast Capital | Smart investing, nav: Home, html: '<h1>Double your money in 30 days</h1><p>SEBI registered experts. Guaranteed daily returns of 5% daily with zero risk. Over 40,000 investors trust our trading desk for stock and IPO profit.</p><table><tr><th>Plan</th><th>Deposit</th><th>You withdraw</th></tr><tr><td>Silver</td><td>₹5,000</td><td>₹10,000</td></tr><tr><td>Gold</td><td>₹50,000</td><td>₹1,20,000</td></tr></table><p><a class="btn" href="/deposit">Start investing</a></p>'}
+      /deposit: {title: Deposit | GrowFast Capital, nav: Deposit, html: '<h1>Deposit funds</h1><p>Pay by UPI to <b>ravi.trades77@ybl</b>, then share the UTR number on WhatsApp 9000022233.</p><img src="/qr/0" alt="Scan and pay"><p>Offer ends today. Invest now.</p>'}
+  pm-solar-yojana.test:
+    brand: PM Solar Yojana
+    accent: '#c25700'
+    ip: 203.0.113.55
+    asn: AS64501
+    org: BulletCloud Hosting
+    country: RU
+    registrar: NameBarn
+    age_days: 48
+    ns: [dns1.bulletcloud.example, dns2.bulletcloud.example]
+    qr: ['upi://pay?pa=solar.subsidy01@okhdfcbank&cu=INR']
+    footer: Official Government of India portal
+    pages:
+      /: {title: PM Solar Yojana | Government of India, nav: Home, html: '<h1>Get a 90% rooftop solar subsidy</h1><p>Official Government of India scheme, Ministry of Energy. Government approved. Register with your Aadhaar and pay the refundable registration fee of ₹1,499 today.</p><p><a class="btn" href="/register">Register now</a></p>'}
+      /register: {title: Register | PM Solar Yojana, nav: Register, html: '<h1>Beneficiary registration</h1><form method="post" action="/save"><label>Aadhaar number<input name="aadhaar"></label><label>PAN<input name="pan"></label><label>Bank account number<input name="account"></label><button>Submit and pay</button></form><h2>Registration fee ₹1,499</h2><img src="/qr/0" alt="Scan to pay">'}
+  quickrupee-loan.test:
+    brand: QuickRupee
+    accent: '#4b2a86'
+    ip: 198.51.100.14
+    asn: AS64503
+    org: LowCost VPS
+    country: SG
+    registrar: NameBarn
+    abuse: abuse@namebarn.example
+    age_days: 71
+    ns: [ns1.lowcostvps.example]
+    pages:
+      /: {title: QuickRupee | Instant personal loan, nav: Home, html: '<h1>Loan approved in 5 minutes</h1><p>RBI approved instant loan up to ₹10 lakh. No CIBIL check. 100% safe. Pay the processing fee now to release your loan amount.</p><p><a class="btn" href="/apply">Apply now</a></p>'}
+      /apply: {title: Processing fee | QuickRupee, nav: Pay processing fee, html: '<h1>Pay your processing fee</h1><p>Transfer ₹2,999 by IMPS or NEFT within 30 minutes or your loan will be cancelled.</p><p>Account name: Suresh Babu M<br>Account number: 402100998877665<br>IFSC: UTIB0009999</p><p>Or UPI: quickpay.desk@paytm</p><p>Customer care: 9000033344</p>'}
+  megadeal-bazaar.test:
+    brand: MegaDeal Bazaar
+    accent: '#c4183c'
+    ip: 198.51.100.77
+    asn: AS64503
+    org: LowCost VPS
+    country: SG
+    registrar: CheapNames Registrar
+    age_days: 25
+    ns: [ns1.lowcostvps.example]
+    pages:
+      /: {title: MegaDeal Bazaar | Festival clearance sale, nav: Shop, html: '<h1>Phones at 90% off</h1><p>Festival clearance sale. Free shipping. Offer ends today. 100% genuine products.</p><table><tr><th>Item</th><th>Price</th><th></th></tr><tr><td>Smartphone 256 GB</td><td><s>₹79,999</s> ₹4,999</td><td><a href="http://paysecure-gw.test/checkout?order=1">Buy now</a></td></tr><tr><td>Laptop 14 inch</td><td><s>₹62,000</s> ₹5,499</td><td><a href="http://paysecure-gw.test/checkout?order=2">Buy now</a></td></tr></table>'}
+      /contact: {title: Contact | MegaDeal Bazaar, nav: Contact, html: '<h1>Contact us</h1><p>Customer support: 9000044455, megadeal.help@gmail.com</p>'}
+  paysecure-gw.test:
+    brand: PaySecure Gateway
+    ip: 198.51.100.77
+    asn: AS64503
+    org: LowCost VPS
+    country: SG
+    registrar: CheapNames Registrar
+    age_days: 21
+    ns: [ns1.lowcostvps.example]
+    pages:
+      /checkout: {title: Secure checkout, nav: Checkout, html: '<h1>Pay with card</h1><form method="post" action="/charge"><label>Card number<input name="card_number"></label><label>Expiry<input name="expiry"></label><label>CVV<input name="cvv"></label><button>Pay now</button></form>'}
+  usdt-doubler.test:
+    brand: USDT Doubler
+    accent: '#14756b'
+    bg: '#f4fbf9'
+    ip: 203.0.113.55
+    asn: AS64501
+    org: BulletCloud Hosting
+    country: RU
+    registrar: null
+    age_days: null
+    ns: [dns1.bulletcloud.example, dns2.bulletcloud.example]
+    pages:
+      /: {title: USDT Doubler | Crypto mining pool, nav: Home, html: '<h1>Send USDT, receive double</h1><p>Double your deposit with our crypto mining pool. Guaranteed profit in 24 hours, risk free.</p><p>Send USDT (TRC20) only to this wallet address:</p><p><code>TXk4pQ9vWc7mRb2nLs8dHf3jYa6uZe5gNt</code></p>'}
+  royal-rummy365.test:
+    brand: Royal Rummy 365
+    accent: '#4a1d6b'
+    ip: 198.51.100.140
+    asn: AS64504
+    org: Island Web Services
+    country: CW
+    registrar: NameBarn
+    age_days: 160
+    ns: [ns1.islandweb.example]
+    pages:
+      /: {title: Royal Rummy 365 | Casino and betting, nav: Play, html: '<h1>Play rummy, teen patti and casino games for cash</h1><p>Bet on live matches with the best odds. Jackpot ₹50 lakh. Win up to ₹25,000 daily. Deposit from ₹100 by UPI: royal365.pay@ybl or lucky.cashier8@okicici.</p><p><a class="btn" href="/deposit">Deposit now</a></p>'}
+      /deposit: {title: Add cash, nav: Add cash, html: '<h1>Add cash to your betting wallet</h1><p>UPI: royal365.pay@ybl. Upload the payment screenshot to claim the bonus.</p>'}
+  easyjobs-wfh.test:
+    brand: EasyJobs
+    accent: '#22577a'
+    ip: 198.51.100.14
+    asn: AS64503
+    org: LowCost VPS
+    country: SG
+    registrar: NameBarn
+    age_days: 40
+    ns: [ns1.lowcostvps.example]
+    pages:
+      /: {title: EasyJobs | Work from home, nav: Home, html: '<h1>Work from home, earn ₹8,000 daily</h1><p>Data entry and part time job vacancy. No interview. Pay the registration fee with a Google Play card code and start today.</p><p><a class="btn" href="/join">Join now</a></p>'}
+      /join: {title: Join EasyJobs, nav: Join, html: '<h1>Registration fee ₹950</h1><p>Buy a gift card for ₹950 and send the redeem code on WhatsApp 9000055566 to confirm your job. Salary is paid every day.</p>'}
+  vip-lottery.test:
+    brand: VIP Lottery
+    ip: 198.51.100.200
+    asn: AS64505
+    org: ShieldProxy
+    country: US
+    registrar: CheapNames Registrar
+    age_days: 90
+    ns: [ns1.shieldproxy.example]
+    status: 403
+    body: <title>Just a moment...</title><h1>Checking your browser</h1><p>Please complete the CAPTCHA to verify you are human.</p>
+  cheap-tickets.test:
+    brand: Cheap Tickets
+    dead: true
+    ip: null
+    registrar: NameBarn
+    age_days: 400
+    expires_in: -12
+    domain_status: [redemption period]
+  greenleaf-books.example:
+    brand: Greenleaf Books
+    accent: '#2f5d3a'
+    ip: 192.0.2.80
+    asn: AS64496
+    org: Nila Data Centre
+    country: IN
+    registrar: Example Registrar Ltd
+    registrant: Greenleaf Books Private Limited
+    age_days: 2900
+    ns: [ns1.example-dns.example, ns2.example-dns.example]
+    mx: [mail.greenleaf-books.example]
+    pages:
+      /: {title: Greenleaf Books | Independent bookshop, nav: Books, html: '<h1>New arrivals in Tamil and English</h1><p>Order online or visit our shop in Madurai. Returns are accepted within 10 days.</p><table><tr><th>Title</th><th>Price</th></tr><tr><td>Short stories</td><td>₹299</td></tr><tr><td>Atlas for children</td><td>₹450</td></tr></table><p>Checkout is handled by <a href="https://razorpay.com/">Razorpay</a>.</p>'}
+      /contact: {title: Contact | Greenleaf Books, nav: Contact, html: '<h1>Contact</h1><p>orders@greenleaf-books.example, 0452 000 0000</p>'}

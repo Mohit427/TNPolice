@@ -11,6 +11,7 @@ NOTICE_DIR = DATA_DIR / "notices"
 DB_PATH = DATA_DIR / "patrol.db"
 
 OLLAMA_URL = os.environ.get("CP_OLLAMA_URL", "http://127.0.0.1:11434")
+CHROMIUM_PATH = os.environ.get("CP_CHROMIUM") or None  # only needed to use a browser other than Playwright's own
 DEMO_MODE = os.environ.get("CP_DEMO", "1") == "1"
 DEMO_PORT = int(os.environ.get("CP_DEMO_PORT", "9100"))
 
