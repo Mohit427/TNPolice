@@ -202,10 +202,11 @@ def _site(sid: int) -> dict:
     return s
 
 
-def _verified_scores(flags: list[dict], applicable: list[dict]) -> dict:
+def _verified_scores(flags: list[dict], d: dict) -> dict:
     """Scores after the officer has thrown out flags they disagree with."""
     kept = [f for f in flags if f["officer_state"] != "rejected"]
-    r = risk.summarise(kept, applicable)
+    unread = all(p["outcome"] != "OK" for p in d["pages"]) and d["domain_status"]["status"] != "Whitelisted or Benign"
+    r = risk.summarise(kept, d["risk"]["applicable_rules"], unread)
     return {k: r[k] for k in ("score", "percentage", "level", "flags")} | {"payment": r["payment"]}
 
 
@@ -229,7 +230,7 @@ def site(sid: int, u=Depends(analyst)):
         s["flags"] = db.rows("SELECT * FROM flags WHERE run_id=? ORDER BY weight DESC", (run["id"],))
         s["evidence"] = db.rows("SELECT * FROM evidence WHERE run_id=? ORDER BY id", (run["id"],))
         s["run"] = {**{k: run[k] for k in ("id", "finished_at", "score", "percentage", "payment_score", "level", "ai_type", "ai_fraud", "ai_confidence")}, "data": d}
-        s["verified"] = _verified_scores(s["flags"], d["risk"]["applicable_rules"])
+        s["verified"] = _verified_scores(s["flags"], d)
         if s["kind"] == "website":  # links are looked up again, because a later case may have added some
             known = [(k["kind"], k["value"]) for k in db.rows("SELECT DISTINCT kind, value FROM known_infra WHERE domain=?", (s["domain"],))]
             d["related"] = correlate.related(s["domain"], known, payments.identifiers(d["payment"]), s["key"])

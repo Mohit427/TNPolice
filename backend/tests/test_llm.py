@@ -12,6 +12,12 @@ def test_cut_off_answer_is_tried_again(monkeypatch):
     assert llm.ask_json("s", "c", {}) == {"summary": "ok"} and not replies
 
 
+def test_victims_own_details_are_hidden_in_the_summary(monkeypatch):
+    monkeypatch.setattr(llm, "ask_json", lambda *a, **k: {"summary": "The victim (9000077788) paid bad.guy@ybl", "indicators": []})
+    _, s = extract.extract("My number is 90000 77788. I paid bad.guy@ybl", {})
+    assert "77788" not in s and "bad.guy@ybl" in s
+
+
 def test_known_identifiers_are_given_with_their_type(monkeypatch):
     seen = {}
     monkeypatch.setattr(llm, "ask_json", lambda s, c, schema: seen.update(c=c) or {"summary": "x", "indicators": []})

@@ -4,7 +4,7 @@ import { Upload } from './Complaints'
 import { Bars, Button, Level, Loading, Problem, useAction, useApp } from './ui'
 
 const n = (x, word) => <><b>{x}</b> {word}{x === 1 ? '' : 's'}</>
-const LEVELS = ['Critical', 'High', 'Medium', 'Low']
+const LEVELS = ['Critical', 'High', 'Medium', 'Low', 'Unclear']
 
 export default function Overview() {
   const { status, tick, refreshStatus } = useApp()

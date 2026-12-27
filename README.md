@@ -62,7 +62,7 @@ Each rule has a weight from 0 to 100. Two numbers are shown:
 - **Weighted risk score**: `100 x (1 - (1 - w1/100) x (1 - w2/100) x ...)` over the flags raised. A strong flag counts more than several weak ones, more flags always raise the score, and it never passes 100. This sets the risk level.
 - **Red-flag percentage**: weight of the flags raised, divided by the weight of every check that could be made.
 
-A check that can't be made, such as page content on a site that is down, counts neither way. An officer can reject a flag, and the score updates. Weights, thresholds, wording rules, categories and blacklist sources are edited in **Settings** by an administrator.
+A check that can't be made, such as page content on a site that is down, counts neither way. If no page could be opened and little else is known, the site is marked **Unclear**, not Low. An officer can reject a flag, and the score updates. Weights, thresholds, wording rules, categories and blacklist sources are edited in **Settings** by an administrator.
 
 The local AI never sets a score. It reads complaints, suggests a category and helps choose which page to open. Any value it reports that is not in the source text is dropped. It can change the category the rules chose only for a risky site it could read, when the rules are unsure, and when it quotes words that are really on the page.
 

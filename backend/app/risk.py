@@ -418,14 +418,16 @@ def level(score: float) -> str:
     return "Critical" if score >= t["critical"] else "High" if score >= t["high"] else "Medium" if score >= t["medium"] else "Low"
 
 
-def summarise(flags: list[dict], applicable: list[dict]) -> dict:
+def summarise(flags: list[dict], applicable: list[dict], unread: bool = False) -> dict:
+    """unread: no page could be opened, so a low score means missing evidence, not a safe site."""
     def part(sel):
         f, a = [x for x in flags if sel(x)], [x for x in applicable if sel(x)]
         total = sum(x["weight"] for x in a)
         return {"flags": len(f), "applicable": len(a), "score": combine(x["weight"] for x in f),
                 "percentage": round(100 * sum(x["weight"] for x in f) / total, 1) if total else 0.0}
     allp, pay = part(lambda x: True), part(lambda x: x["grp"] == PAYMENT)
-    return {**allp, "level": level(allp["score"]), "payment": {**pay, "level": level(pay["score"])},
+    overall = level(allp["score"])
+    return {**allp, "level": "Unclear" if unread and overall == "Low" else overall, "payment": {**pay, "level": level(pay["score"])},
             "groups": {g: part(lambda x, g=g: x["grp"] == g) for g in dict.fromkeys(x["grp"] for x in applicable)}}
 
 
@@ -451,4 +453,4 @@ def assess(c: Case, complaint_text: str = "") -> dict:
         applicable.append(item)
         if result:
             flags.append({**item, "reason": result[0], "evidence": str(result[1] or "")[:400]})
-    return {**summarise(flags, applicable), "items": flags, "applicable_rules": applicable, "not_checked": skipped}
+    return {**summarise(flags, applicable, unread=not c.ok and not c.is_white), "items": flags, "applicable_rules": applicable, "not_checked": skipped}

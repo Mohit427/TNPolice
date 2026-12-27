@@ -5,7 +5,7 @@ export const App = createContext(null)
 export const useApp = () => useContext(App)
 
 export const Level = ({ level, score }) => level
-  ? <span className={`level ${level.toLowerCase()}`}>{score != null && <b>{Math.round(score)}</b>}{level}</span>
+  ? <span className={`level ${level.toLowerCase()}`}>{score != null && level !== 'Unclear' && <b>{Math.round(score)}</b>}{level}</span>
   : <span className="level none">Not scored</span>
 
 export const Verdict = ({ v }) => <span className={`verdict v-${v.split(' ')[0].toLowerCase()}`}>{v === 'Requires Further Examination' ? 'Needs examination' : v}</span>

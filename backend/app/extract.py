@@ -236,6 +236,15 @@ def merge(hits: list[Hit]) -> list[Hit]:
     return list(best.values())
 
 
+def hide_victim(summary: str, hits: list[Hit]) -> str:
+    """Take the complainant's own numbers and IDs out of the AI's summary."""
+    for h in hits:
+        if h.role == "victim":
+            digits = r"[\s-]?".join(h.norm) if h.norm.isdigit() else re.escape(h.value)
+            summary = re.sub(rf"(?:\+?91[\s-]?)?{digits}", f"[complainant's {h.type.replace('_', ' ')}]", summary, flags=re.I)
+    return summary
+
+
 def extract(narrative: str, suspect: dict, use_ai: bool = True) -> tuple[list[Hit], str | None]:
     hits = by_pattern(narrative)
     for field, value in suspect.items():
@@ -247,4 +256,5 @@ def extract(narrative: str, suspect: dict, use_ai: bool = True) -> tuple[list[Hi
     if use_ai and narrative.strip():
         extra, summary = by_ai(narrative, hits)
         hits += extra
-    return merge(hits), summary
+    hits = merge(hits)
+    return hits, summary and hide_victim(summary, hits)

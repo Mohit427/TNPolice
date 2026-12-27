@@ -35,8 +35,8 @@ function Detail({ id, close }) {
   return <aside className="detail" aria-label="Complaint">
     <header><h2>{c.complaint_id}</h2><button className="icon" onClick={close} aria-label="Close complaint"><X size={18} /></button></header>
     <p className="muted">{[c.subcategory || c.category, c.district, day(c.reported_on), rupees(c.amount) && `${rupees(c.amount)} lost`].filter(Boolean).join(' · ')}</p>
-    {c.ai_summary && <p><b>Local AI summary:</b> {c.ai_summary}</p>}
     <blockquote><Highlight text={c.narrative} values={marks} /></blockquote>
+    {c.ai_summary && <p className="aisum"><b>AI summary, check it against the complaint above:</b> {c.ai_summary}</p>}
     {Object.keys(c.suspect).length > 0 && <><h3>Suspect fields</h3><dl className="facts">{Object.entries(c.suspect).map(([k, v]) => <div key={k}><dt>{k}</dt><dd className="break">{v}</dd></div>)}</dl></>}
     <h3>Identifiers found</h3>
     {!c.extraction ? <p className="muted">This complaint is still in the queue.</p> : !c.indicators.length ? <p className="muted">No website, handle, contact or payment ID was found.</p> :

@@ -18,7 +18,7 @@ export default function Sites() {
     <header className="page"><h1>Websites</h1><div className="actions"><a className="btn" href="/api/export/websites.csv">Export CSV</a><a className="btn" href="/api/export/websites.xlsx">Export XLSX</a></div></header>
     <Problem error={error} retry={reload} />
     <div className="toolbar">
-      <div className="seg" role="group" aria-label="Risk level">{['All', 'Critical', 'High', 'Medium', 'Low'].map(l => <button key={l} aria-pressed={level === l} onClick={() => setLevel(l)}>{l} <small>{n(l)}</small></button>)}</div>
+      <div className="seg" role="group" aria-label="Risk level">{['All', 'Critical', 'High', 'Medium', 'Low', 'Unclear'].map(l => <button key={l} aria-pressed={level === l} onClick={() => setLevel(l)}>{l} <small>{n(l)}</small></button>)}</div>
       <select aria-label="Verification" value={state} onChange={e => setState(e.target.value)}><option value="All">Any review state</option><option>Pending</option><option>Confirmed</option><option>Rejected</option><option>Requires Further Examination</option></select>
       <input type="search" placeholder="Search websites" aria-label="Search websites" value={q} onChange={e => setQ(e.target.value)} />
       <form className="inline" onSubmit={add}><input placeholder="Add a web address" aria-label="Web address to check" value={url} onChange={e => setUrl(e.target.value)} /><button className="btn" disabled={url.trim().length < 4}><Plus size={16} aria-hidden />Check</button></form>

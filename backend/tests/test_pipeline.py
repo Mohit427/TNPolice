@@ -39,6 +39,7 @@ def test_types(cases):
 
 
 def test_unreadable_site_is_not_judged_on_content(cases):
+    assert cases["cheap-tickets.test"]["level"] == "Unclear"  # not Low: nothing could be checked
     assert not {"false_claims", "weak_ssl"} & cases["cheap-tickets.test"]["flags"]
 
 

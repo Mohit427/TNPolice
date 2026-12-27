@@ -125,7 +125,7 @@ export default function Case({ id }) {
     {s.error && <p className="problem" role="alert">The last check stopped with an error: {s.error}</p>}
     {!s.run ? <section><h2>{busy ? 'The agent is working on this site' : 'No result yet'}</h2><Trace list={s.trace} /></section> : <>
       <div className="verdictline">
-        <div className={`bigscore ${s.verified.level.toLowerCase()}`}><b>{Math.round(s.verified.score)}</b><span>{s.verified.level} risk<small>weighted score out of 100</small></span></div>
+        <div className={`bigscore ${s.verified.level.toLowerCase()}`}>{s.verified.level === 'Unclear' ? <span>Risk unclear<small>The site could not be read, so this is not a sign that it is safe</small></span> : <><b>{Math.round(s.verified.score)}</b><span>{s.verified.level} risk<small>weighted score out of 100</small></span></>}</div>
         <Facts rows={[['Red-flag percentage', `${s.verified.percentage}%, ${s.verified.flags} of ${d.risk.applicable} checks`], ['Payment risk', `${Math.round(s.verified.payment.score)}%, ${s.verified.payment.flags} flags`], ['Category', s.final_type || `${s.run.ai_type} (suggested)`], ['Our records', d.domain_status.status], ['Complaints', s.complaints.map(c => `${c.complaint_id}${c.amount ? `, ${rupees(c.amount)}` : ''}`).join('; ') || s.origin || 'Added by hand'], ['Suggested action', d.action]]} />
       </div>
       {s.availability !== d.pages[0].outcome && s.availability && <p className="problem">On the latest check the site could not be read: {s.availability}. The last good capture is shown below.</p>}
