@@ -36,11 +36,11 @@ function Detail({ id, close }) {
     <header><h2>{c.complaint_id}</h2><button className="icon" onClick={close} aria-label="Close complaint"><X size={18} /></button></header>
     <p className="muted">{[c.subcategory || c.category, c.district, day(c.reported_on), rupees(c.amount) && `${rupees(c.amount)} lost`].filter(Boolean).join(' · ')}</p>
     <blockquote><Highlight text={c.narrative} values={marks} /></blockquote>
-    {c.ai_summary && <p className="aisum"><b>AI summary, check it against the complaint above:</b> {c.ai_summary}</p>}
-    {Object.keys(c.suspect).length > 0 && <><h3>Suspect fields</h3><dl className="facts">{Object.entries(c.suspect).map(([k, v]) => <div key={k}><dt>{k}</dt><dd className="break">{v}</dd></div>)}</dl></>}
+    {c.ai_summary && <p className="aisum"><b>AI summary, check it against the complaint above:</b> <span translate="no">{c.ai_summary}</span></p>}
+    {Object.keys(c.suspect).length > 0 && <><h3>Suspect fields</h3><dl className="facts">{Object.entries(c.suspect).map(([k, v]) => <div key={k}><dt>{k}</dt><dd className="break" translate="no">{v}</dd></div>)}</dl></>}
     <h3>Identifiers found</h3>
     {!c.extraction ? <p className="muted">This complaint is still in the queue.</p> : !c.indicators.length ? <p className="muted">No website, handle, contact or payment ID was found.</p> :
-      <table><thead><tr><th>Type</th><th>Value</th><th>Found by</th><th className="num">Complaints</th></tr></thead><tbody>{c.indicators.map(i => <tr key={i.id} title={i.context}>
+      <table><thead><tr><th>Type</th><th>Value</th><th>Found by</th><th className="num">Complaints</th></tr></thead><tbody>{c.indicators.map(i => <tr key={i.id} title={i.context} translate="no">
         <td>{TYPE[i.type] || i.type}</td><td className="break">{i.site_id ? <a href={`#/websites/${i.site_id}`}>{i.value}</a> : i.value} {i.level && <Level level={i.level} />}</td>
         <td>{i.method === 'pattern' ? 'Pattern' : 'Local AI'}, {Math.round(i.confidence * 100)}%</td><td className="num">{i.complaints}</td></tr>)}</tbody></table>}
     {c.extraction?.victim_details_excluded > 0 && <p className="muted">{c.extraction.victim_details_excluded} detail(s) belonging to the complainant were left out.</p>}
@@ -60,7 +60,7 @@ export default function Complaints() {
     {!data ? !error && <Loading /> : <div className={open ? 'master open' : 'master'}>
       <div className="scroll sheet"><table className="rows"><thead><tr><th>Complaint</th><th>What happened</th><th>District</th><th className="num">Lost</th><th className="num">Identifiers</th></tr></thead>
         <tbody>{data.items.map(c => <tr key={c.id} className={open === c.id ? 'on' : ''} onClick={() => setOpen(c.id)}>
-          <td><button className="link">{c.complaint_id}</button><small>{day(c.reported_on)}</small></td><td><b>{c.subcategory || c.category}</b><small className="two-lines">{c.narrative}</small></td><td>{c.district}</td><td className="num">{rupees(c.amount)}</td>
+          <td><button className="link">{c.complaint_id}</button><small>{day(c.reported_on)}</small></td><td><b>{c.subcategory || c.category}</b><small className="two-lines" translate="no">{c.narrative}</small></td><td>{c.district}</td><td className="num">{rupees(c.amount)}</td>
           <td className="num">{c.extraction ? c.indicators : 'Waiting'}</td></tr>)}</tbody></table>
         {!data.items.length && <p className="muted empty">{q ? 'No complaint matches this search.' : 'No complaints yet. Add the daily file above.'}</p>}
         {data.total > 50 && <p className="pager"><Button disabled={!page} onClick={() => setPage(page - 1)}>Newer</Button><span>Page {page + 1} of {Math.ceil(data.total / 50)}</span><Button disabled={(page + 1) * 50 >= data.total} onClick={() => setPage(page + 1)}>Older</Button></p>}</div>

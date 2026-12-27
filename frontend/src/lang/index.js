@@ -2,8 +2,8 @@ import { useSyncExternalStore } from 'react'
 import TA from './ta'
 
 /* English and Tamil. The app is written in English. In Tamil, every piece of text on its way to the screen is looked up in ta.js,
-   including labels, tooltips and the fixed messages the server sends. Text that is not in the list stays as it is, so complaints,
-   web addresses and captured evidence always show in their original words.
+   including labels, tooltips and the fixed messages the server sends. Text that is not in the list stays as it is.
+   Complaints, AI writing and captured evidence never come here: see translate="no" in jsx-runtime.js.
    In ta.js, # stands for a number and {} for any words. */
 
 const NUM = /\d+(?:,\d+)*(?:\.\d+)?/g
@@ -16,6 +16,11 @@ for (const [en, ta] of Object.entries(TA)) {
 const numbers = (ta, s) => { const n = s.match(NUM) || []; let i = 0; return ta.replace(/#(\d?)/g, (_, k) => n[k ? k - 1 : i++] ?? '') }
 const seen = new Map()
 
+// A pattern with few words of its own could match someone's sentence by accident, so what it leaves open must be short
+const short = s => s.length < 90 && !/[.!?] /.test(s), sentence = s => /(?:[a-z']+ ){4}/i.test(s)
+// Words these leave open were written by the AI or read off a website
+const quoted = en => en.startsWith('Chosen by the local AI') || en.includes('“{}”') && !en.startsWith('The rules suggested')
+
 /** Finds the Tamil for one piece of text, or null. */
 function find(s, deep = 0) {
   const known = words.get(norm(s)); if (known !== undefined) return numbers(known, s)
@@ -25,12 +30,13 @@ function find(s, deep = 0) {
     const parts = en.split('{}').map(p => p.split('#').map(q => q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(?:\\d[\\d,.]*)')), m = s.match(new RegExp(`^${parts.join('(.+?)')}$`, 'is'))
     if (!m) continue
     let i = 1; const fixed = en.split('{}').length - 1, rest = m.slice(1, fixed + 1), outside = rest.reduce((a, r) => a.replace(r, ''), s)
-    return numbers(ta, outside).replace(/\{(\d?)\}/g, (_, k) => { const r = rest[k ? k - 1 : i++ - 1]; return find(r, deep + 1) ?? r })
+    if ((en.match(/[a-z]{2,}/gi) || []).length < 4 && !rest.every(short)) continue
+    return numbers(ta, outside).replace(/\{(\d?)\}/g, (_, k) => { const r = rest[k ? k - 1 : i++ - 1]; return quoted(en) ? r : find(r, deep + 1) ?? r })
   }
   for (const [cut, glue] of [['; ', '; '], [' · ', ' · '], ['. ', '. '], [', ', ', ']]) {
     const p = s.split(cut); if (p.length < 2) continue
     const q = p.map((x, i) => find(x, deep + 1) ?? (cut === '. ' && i < p.length - 1 ? find(x + '.', deep + 1)?.replace(/\.$/, '') : null))
-    if (q.some(x => x != null)) return p.map((x, i) => q[i] ?? x).join(glue)
+    if (q.some(x => x != null) && !p.some((x, i) => q[i] == null && sentence(x))) return p.map((x, i) => q[i] ?? x).join(glue)
   }
   return null
 }
@@ -50,3 +56,6 @@ export function tr(s) {
   if (r === undefined) { const t = s.trim(); r = t ? s.replace(t, () => find(t) ?? t) : s; if (seen.size > 5000) seen.clear(); seen.set(s, r) }
   return r
 }
+
+/** The same for a list, only when every item in it is known. */
+export const trList = s => lang === 'ta' && s.split(', ').every(x => words.has(norm(x))) ? tr(s) : s

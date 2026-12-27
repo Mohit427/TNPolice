@@ -49,7 +49,7 @@ export default function Overview() {
           <small>{s.complaints ? `${s.complaints} complaint${s.complaints === 1 ? '' : 's'}` : 'Found by the agent'}</small><ArrowRight size={16} aria-hidden /></a></li>)}</ul> : <p className="muted">Nothing is waiting. New cases appear here when a check finishes.</p>}
         {waiting.length > 8 && <a href="#/websites">See all {waiting.length}</a>}</section>
       <section className="card"><h2>Seen in more than one complaint</h2>
-        {d.repeat.length ? <table><tbody>{d.repeat.map(r => <tr key={r.type + r.value}><td className="muted">{TYPE[r.type] || r.type}</td><td className="break">{r.value}</td><td className="num"><b className="times">{r.n}×</b></td></tr>)}</tbody></table> : <p className="muted">No identifier repeats yet.</p>}</section>
+        {d.repeat.length ? <table><tbody>{d.repeat.map(r => <tr key={r.type + r.value}><td className="muted">{TYPE[r.type] || r.type}</td><td className="break" translate="no">{r.value}</td><td className="num"><b className="times">{r.n}×</b></td></tr>)}</tbody></table> : <p className="muted">No identifier repeats yet.</p>}</section>
       <section className="card"><h2>Website types</h2><Bars rows={d.types} /></section>
       <section className="card full"><h2>Most common red flags</h2><Bars rows={d.top_flags} /></section>
     </div>

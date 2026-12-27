@@ -178,7 +178,7 @@ export async function buildFlight(canvas, { sites, calm, onFind, onMove }) {
 
   // Draw loop: sharp when there is time for it, coarser when the graphics chip falls behind
   // While there is text to read, the landmark stands beside it or below it
-  const ASIDE = [[0, -.23], [0, 0], [.385, 0], [.39, 0], [0, -.2], [.395, .02]]
+  const ASIDE = [[.2, -.2], [0, 0], [.385, 0], [.39, 0], [0, -.24], [.42, .02]]
   const frameUp = k => { const a = canvas.clientWidth, b = canvas.clientHeight; if (!a) return; if (a <= b) return camera.setViewOffset(a, b, 0, b * .13, a, b)
     const i = Math.max(0, Math.min(5, Math.round(k))), e = Math.max(0, 1 - Math.abs(k - i) / .36), s = e * e * (3 - 2 * e); camera.setViewOffset(a, b, ASIDE[i][0] * a * s, ASIDE[i][1] * b * s, a, b) }
   let sharp = Math.min(devicePixelRatio, 1.5), slow = 0, id = 0, then = 0, seen = true, dead = false

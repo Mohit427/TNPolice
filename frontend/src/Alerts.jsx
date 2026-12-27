@@ -23,5 +23,5 @@ export function Activity() {
   if (!data) return error ? <Problem error={error} retry={reload} /> : <Loading />
   return <><Band title="Activity log"><p className="lead">Every action in the app, in order. Each entry is locked to the one before it.</p></Band>
     <p className={data.check.ok ? 'ok' : 'problem'}>{data.check.ok ? `The log is intact. All ${data.check.entries} entries link to the one before.` : `Entry ${data.check.broken_at} was changed after it was written.`}</p>
-    <div className="scroll sheet"><table><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Item</th><th>Detail</th></tr></thead><tbody>{data.items.map(a => <tr key={a.id}><td className="nowrap">{when(a.at)}</td><td>{a.username}</td><td>{a.action}</td><td className="break">{a.target}</td><td className="break">{a.detail}</td></tr>)}</tbody></table></div></>
+    <div className="scroll sheet"><table><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Item</th><th>Detail</th></tr></thead><tbody>{data.items.map(a => <tr key={a.id}><td className="nowrap">{when(a.at)}</td><td>{a.username}</td><td>{a.action}</td><td className="break">{a.target}</td><td className="break" translate={/^(Review|Domain set)/.test(a.action) ? 'no' : undefined}>{a.detail}</td></tr>)}</tbody></table></div></>
 }

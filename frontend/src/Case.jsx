@@ -1,4 +1,5 @@
 import { ArrowLeft, Check, Download, FileText, RefreshCw, ShieldCheck, X } from 'lucide-react'
+import { tr, trList } from './lang'
 import { useEffect, useState } from 'react'
 import { api, day, inline, rupees, useData, when } from './api'
 import { Decode, Lens } from './motion'
@@ -18,10 +19,15 @@ function Shots({ s }) {
       : <div className="noshot"><b>{p.outcome}</b><span>The page could not be captured. The attempt was recorded on {when(p.accessed_at)}.</span></div>}
     <Facts rows={[['Opened', p.url], p.final_url && p.final_url !== p.url && ['Ended at', p.final_url], ['Result', p.outcome + (p.http_status ? `, HTTP ${p.http_status}` : '') + (p.scheme ? `, ${p.scheme}` : '')],
       p.redirects.length > 0 && ['Redirects', p.redirects.map(r => `${r.url} (${r.status})`).join(' → ')], ['Captured', when(p.accessed_at)], shot && ['SHA-256', <code>{shot.sha256}</code>],
-      p.forms.length > 0 && ['Form asks for', p.forms.flatMap(f => f.inputs.map(x => x.label || x.name || x.type)).join(', ')]]} />
-    {p.text && <details><summary>Text on the page</summary><p className="pre">{p.text}</p></details>}
+      p.forms.length > 0 && ['Form asks for', <span translate="no">{p.forms.flatMap(f => f.inputs.map(x => x.label || x.name || x.type)).join(', ')}</span>]]} />
+    {p.text && <details><summary>Text on the page</summary><p className="pre" translate="no">{p.text}</p></details>}
   </section>
 }
+
+// What a flag rests on is mostly quoted from the website. The app words a few of these itself, and only those are translated
+const OWN = /^(Created \d{4}-|Genuine domain: |\d+ days old$|No HTTPS service|Fee requested before the loan$|Gift card or voucher$)/
+const PAID_BY = ['Cryptocurrency', 'Payment details are written', 'A government body', 'An employer']
+const ownWords = f => OWN.test(f.evidence) ? tr(f.evidence) : PAID_BY.some(x => f.reason.startsWith(x)) ? trList(f.evidence) : f.evidence
 
 function Flags({ s, reload }) {
   const act = useAction()
@@ -32,7 +38,7 @@ function Flags({ s, reload }) {
   return <section><header className="sub"><h2>Red flags</h2>{s.flags.some(f => f.officer_state === 'unreviewed') && <Button onClick={all}>Confirm the rest</Button>}</header>
     <p className="muted">{s.run.data.risk.flags} of {s.run.data.risk.applicable} checks raised a flag. Reject any you disagree with and the score updates. {s.run.data.risk.not_checked.length} checks could not be made on this site.</p>
     {groups.map(grp => <div key={grp} className="flaggroup"><h3>{grp} <small>{g[grp].flags} of {g[grp].applicable}</small></h3><ul>{s.flags.filter(f => f.grp === grp).map(f => <li key={f.id} className={f.officer_state}>
-      <span className="weight" title="Weight of this flag, out of 100">{f.weight}<i style={{ height: `${f.weight}%` }} /></span><div><b>{f.name}</b><p>{f.reason}</p>{f.evidence && <q>{f.evidence}</q>}</div>
+      <span className="weight" title="Weight of this flag, out of 100">{f.weight}<i style={{ height: `${f.weight}%` }} /></span><div><b>{f.name}</b><p>{f.reason}</p>{f.evidence && <q>{ownWords(f)}</q>}</div>
       <span className="pair"><button aria-pressed={f.officer_state === 'confirmed'} aria-label={`Confirm: ${f.name}`} title="Confirm" onClick={() => set(f, 'confirmed')}><Check size={16} /></button>
         <button aria-pressed={f.officer_state === 'rejected'} aria-label={`Reject: ${f.name}`} title="Reject" onClick={() => set(f, 'rejected')}><X size={16} /></button></span></li>)}</ul></div>)}
   </section>
@@ -47,9 +53,9 @@ function Review({ s, reload }) {
   const save = () => act(() => api(`/sites/${s.id}/review`, { method: 'POST', body: b }), 'Decision saved.').then(ok => { if (ok) { setAgain(false); reload() } })
   const cls = s.run.data.classification
   return <section className="panel"><h2>Officer decision</h2>
-    {done ? <><Facts rows={[['Decision', <Verdict v={s.verification} />], s.final_type && ['Website type', s.final_type], s.final_fraud && ['Fraud type', s.final_fraud], s.remarks && ['Remarks', s.remarks], ['By', `${s.reviewed_by}, ${when(s.reviewed_at)}`]]} /><Button onClick={() => setAgain(true)}>Change decision</Button></> : <>
+    {done ? <><Facts rows={[['Decision', <Verdict v={s.verification} />], s.final_type && ['Website type', s.final_type], s.final_fraud && ['Fraud type', s.final_fraud], s.remarks && ['Remarks', <span translate="no">{s.remarks}</span>], ['By', `${s.reviewed_by}, ${when(s.reviewed_at)}`]]} /><Button onClick={() => setAgain(true)}>Change decision</Button></> : <>
       <p>Suggested: <b>{s.run.ai_type}</b>, {s.run.ai_fraud.toLowerCase()}. Confidence {Math.round(s.run.ai_confidence * 100)}%.</p>
-      <p className="muted">{cls.reason} {cls.agreement === false && `The rules suggested “${cls.rules.type}” and the local AI suggested “${cls.ai.type}”, so check this one closely.`}</p>
+      <p className="muted"><span translate={cls.reason === cls.rules?.reason ? undefined : 'no'}>{cls.reason}</span> {cls.agreement === false && `The rules suggested “${cls.rules.type}” and the local AI suggested “${cls.ai.type}”, so check this one closely.`}</p>
       <fieldset><legend>Your decision</legend>{DECISIONS.map(([k, label]) => <label key={k} className="radio"><input type="radio" name="decision" checked={b.decision === k} onChange={() => set({ ...b, decision: k })} />{label}</label>)}</fieldset>
       {b.decision === 'modify' && cfg && <><label>Website type<select value={b.final_type} onChange={e => set({ ...b, final_type: e.target.value })}>{cfg.website_types.map(c => <option key={c.name}>{c.name}</option>)}</select></label>
         <label>Fraud type<select value={b.final_fraud} onChange={e => set({ ...b, final_fraud: e.target.value })}>{cfg.fraud_types.map(c => <option key={c.name}>{c.name}</option>)}</select></label></>}
@@ -90,7 +96,7 @@ function Payment({ s }) {
   return <div className="two"><section><h2>Payment risk</h2><p><Level level={v.level} score={v.score} /></p><Facts rows={[['Payment modes', p.modes.join(', ') || 'None seen'], ['Payment gateway', p.gateways.map(g => `${g.name} (${g.domain})`).join(', ') || 'Not identified'], ['Gateway domain', p.gateways[0]?.domain || p.links[0]?.domain], ['Beneficiary', p.beneficiaries.length ? `Visible: ${p.beneficiaries.join(', ')}` : 'Not visible'],
     ['Anonymous payment', yes('anon_transfer')], ['Suspicious payment', s.flags.some(f => f.grp === 'Payment') ? 'Yes' : 'No'], ['Unauthorised gateway', ids.has('unauthorised_gateway') ? 'Requires verification' : ids.has('unknown_gateway') ? 'Requires verification' : 'No'], ['Payment red flags', `${v.flags} of ${v.applicable}`]]} /></section>
     <section><h2>Where the money goes</h2>{p.upis.length + p.bank_accounts.length + p.wallets.length === 0 ? <p className="muted">No account to pay into is shown on the pages we opened.</p> :
-      <table><thead><tr><th>Identifier</th><th>Name shown</th><th>Found in</th></tr></thead><tbody>{p.upis.map(u => <tr key={u.upi}><td className="break">{u.upi}</td><td>{u.name}</td><td>{u.via.join(', ')}</td></tr>)}{p.bank_accounts.map(a => <tr key={a}><td>{a}</td><td>{p.beneficiaries[0]}</td><td>text{p.ifsc[0] && `, IFSC ${p.ifsc[0]}`}</td></tr>)}{p.wallets.map(w => <tr key={w}><td className="break">{w}</td><td /><td>text</td></tr>)}</tbody></table>}
+      <table><thead><tr><th>Identifier</th><th>Name shown</th><th>Found in</th></tr></thead><tbody>{p.upis.map(u => <tr key={u.upi}><td className="break">{u.upi}</td><td translate="no">{u.name}</td><td>{u.via.join(', ')}</td></tr>)}{p.bank_accounts.map(a => <tr key={a}><td>{a}</td><td translate="no">{p.beneficiaries[0]}</td><td>text{p.ifsc[0] && `, IFSC ${p.ifsc[0]}`}</td></tr>)}{p.wallets.map(w => <tr key={w}><td className="break">{w}</td><td /><td>text</td></tr>)}</tbody></table>}
       {p.links.map(l => <p key={l.url} className="break">Payment link “{l.label || l.via}” leads to <b>{l.domain}</b></p>)}
       <div className="qrs">{s.evidence.filter(e => e.kind === 'qr').map(e => <figure key={e.id}><img src={`/api/evidence/${e.id}`} alt="Payment QR code captured from the page" /><figcaption>QR on {new URL(e.url).pathname}</figcaption></figure>)}</div></section></div>
 }
@@ -142,4 +148,4 @@ const Trace = ({ list }) => list.length ? <ol className="trace">{list.map((t, i)
 
 const History = ({ s }) => <><section><h2>Changes found</h2>{s.alerts.length ? <ul className="alerts">{s.alerts.map(a => <li key={a.id}><span className={`sev ${a.severity}`}>{a.kind}</span><p>{a.message}</p><time>{when(a.created_at)}</time></li>)}</ul> : <p className="muted">No changes since the first check. Turn on monitoring to check this site on a schedule.</p>}</section>
   <section><h2>Checks</h2><table><tbody>{s.history.map(h => <tr key={h.id}><td>{when(h.finished_at)}</td><td>{h.kind === 'recheck' ? 'Repeat check' : 'First check'}</td><td><Level level={h.level} score={h.score} /></td></tr>)}</tbody></table></section>
-  {s.reviews.length > 0 && <section><h2>Decisions</h2><table><tbody>{s.reviews.map(r => <tr key={r.id}><td>{when(r.at)}</td><td>{r.by_user}</td><td>{DECISIONS.find(x => x[0] === r.decision)[1]}</td><td>{r.final_type}</td><td>{[r.remarks, r.supporting].filter(Boolean).join(' · ')}</td></tr>)}</tbody></table></section>}</>
+  {s.reviews.length > 0 && <section><h2>Decisions</h2><table><tbody>{s.reviews.map(r => <tr key={r.id}><td>{when(r.at)}</td><td>{r.by_user}</td><td>{DECISIONS.find(x => x[0] === r.decision)[1]}</td><td>{r.final_type}</td><td translate="no">{[r.remarks, r.supporting].filter(Boolean).join(' · ')}</td></tr>)}</tbody></table></section>}</>
