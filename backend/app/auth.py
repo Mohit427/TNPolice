@@ -73,7 +73,7 @@ def login(username: str, password: str) -> tuple[str, dict]:
         _failures[username] = recent + [time.time()]
         raise HTTPException(401, "The username or password is wrong.")
     if not u["approved"]:
-        raise HTTPException(403, "An administrator must approve this account before you can log in.")
+        raise HTTPException(403, "This account is waiting for an administrator, or has been blocked. Ask an administrator to allow it.")
     _failures.pop(username, None)
     token = secrets.token_urlsafe(32)
     db.execute("DELETE FROM sessions WHERE expires_at<?", (db.now(),))

@@ -137,4 +137,5 @@ def test_signup(api, monkeypatch):
     assert a.put(f"/api/users/{ids['waiting']}", json={"role": "officer", "approved": True}).status_code == 200
     assert w.post("/api/login", json=wait).json()["role"] == "officer" and w.get("/api/me").status_code == 200
     a.put(f"/api/users/{ids['waiting']}", json={"role": "officer", "approved": False})
+    assert w.post("/api/login", json=wait).status_code == 403
     assert w.get("/api/me").status_code == 401  # blocking ends the session

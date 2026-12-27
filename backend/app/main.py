@@ -73,7 +73,7 @@ def login(b: Login, response: Response):
     token, u = auth.login(b.username.strip().lower(), b.password)
     response.set_cookie("patrol_session", token, httponly=True, samesite="strict", max_age=12 * 3600)
     db.audit(u["username"], "Signed in")
-    return {"username": u["username"], "name": u["name"], "role": u["role"]}
+    return {"id": u["id"], "username": u["username"], "name": u["name"], "role": u["role"]}
 
 
 class SignUp(BaseModel):

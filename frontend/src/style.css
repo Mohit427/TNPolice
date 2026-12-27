@@ -160,3 +160,4 @@ html:lang(ta) :is(.stop h1, .stop h2) { font-size: clamp(1.9rem, 4.9vw, 5.6rem);
 @media (max-height: 640px) { .dots { top: 110px } }
 /* Log in and sign up */
 .signin > .signform { align-content: start; display: grid; gap: 13px; padding: 26px } .signform form { display: grid; gap: 13px } .signform .tabs { margin: 0 0 4px } .signform .tabs button { flex: 1 } .signform label small { font-weight: 400 } .signform .demo-login { padding: 10px 0 0 } .signform .demo-login p, .signform form > p { margin: 0 } .demo-login button[aria-pressed=true] { border-color: var(--torch); background: rgb(255 190 79 / .14) }
+.accounts { min-width: 540px } .accounts select { min-width: 170px }

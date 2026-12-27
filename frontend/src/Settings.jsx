@@ -75,7 +75,7 @@ function Accounts() {
   if (!data) return error ? <Problem error={error} retry={reload} /> : <Loading />
   const save = (a, patch) => act(() => api(`/users/${a.id}`, { method: 'PUT', body: { role: a.role, approved: !!a.approved, ...patch } }), 'Account saved.').then(reload)
   return <section><h2>Accounts</h2><p className="muted">People who signed up. A blocked account can't log in, and is logged out at once.</p>
-    <div className="scroll"><table><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Can log in</th></tr></thead><tbody>{data.map(a => <tr key={a.id}><td translate="no">{a.name}</td><td translate="no">{a.username}</td>
+    <div className="scroll"><table className="accounts"><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Can log in</th></tr></thead><tbody>{data.map(a => <tr key={a.id}><td translate="no">{a.name}</td><td translate="no">{a.username}</td>
       <td><select aria-label={`Role of ${a.username}`} disabled={a.id === user.id} value={a.role} onChange={e => save(a, { role: e.target.value })}><option value="analyst">Analyst</option><option value="officer">Officer</option><option value="admin">Admin</option></select></td>
       <td><input type="checkbox" aria-label={`Let ${a.username} log in`} disabled={a.id === user.id} checked={!!a.approved} onChange={e => save(a, { approved: e.target.checked })} /></td></tr>)}</tbody></table></div></section>
 }
