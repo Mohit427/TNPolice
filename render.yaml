@@ -1,0 +1,17 @@
+# The public demo on Render's free plan. It shows prepared results and runs no website checks.
+services:
+  - type: web
+    name: cyber-patrol
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT --log-level warning
+    healthCheckPath: /api/public
+    envVars:
+      - key: CP_ONLINE
+        value: "1"
+      - key: CP_DATA_DIR
+        value: /tmp/cyber-patrol
+      - key: PYTHON_VERSION
+        value: 3.13.5

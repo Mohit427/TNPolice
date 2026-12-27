@@ -26,6 +26,10 @@ To compare models on the sample data, run `python tools/compare_models.py MODEL 
 
 Options: `--reset` clears stored data, `--port 8080` changes the port, `--real` turns off the practice websites and demo accounts and creates one administrator with a random password.
 
+## Public demo
+
+`render.yaml` deploys a public demo to [Render](https://render.com)'s free plan. It shows results prepared on a laptop (`demo/online`, made by `tools/make_online_data.py`). Login, sign-up, officer decisions, draft notices and exports work. Website checks, uploads and settings are switched off, because anyone can open it.
+
 ## Try it in five minutes
 
 1. Choose **Open the dashboard**, pick the **Officer** practice account, log in and choose **Load sample complaints**. The 14 complaints are made up.

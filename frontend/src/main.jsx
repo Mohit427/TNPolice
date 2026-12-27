@@ -35,6 +35,7 @@ function useHash() {
 function Work({ status }) {
   if (!status) return null
   const { current, done, total, ai } = status
+  if (status.online) return <div className="work"><p className="calm">Online demo</p><p className="ai">Results prepared earlier on a laptop, with its local AI. New checks are switched off here.</p></div>
   return <div className={current ? 'work busy' : 'work'} aria-live="polite">
     {current ? <><p><b>{current.kind === 'complaint' ? 'Reading complaint' : 'Checking website'}</b> {Math.min(done + 1, total)} of {total}</p><p className="clip">{current.label}</p>
       <progress value={done} max={total} /></> : <p className="calm">No checks running</p>}
@@ -47,8 +48,9 @@ function Shell({ user, onOut }) {
   const at = page || 'overview'
   const items = NAV.filter(n => !n[3] || RANK[user.role] >= RANK[n[3]])
   const spot = items.findIndex(n => n[0] === at)
-  const [note, setNote] = useState(null)
-  const { data: status, reload } = useData('/status', { every: 1500 })
+  const [note, setNote] = useState(null), [online, setOnline] = useState(false) // the public demo runs no checks, so it asks less often
+  const { data: status, reload } = useData('/status', { every: online ? 15000 : 1500 })
+  useEffect(() => { if (status?.online) setOnline(true) }, [status])
   const say = (text, bad) => setNote({ text, bad, key: Date.now() })
   useEffect(() => { if (!note) return; const t = setTimeout(() => setNote(null), note.bad ? 9000 : 4000); return () => clearTimeout(t) }, [note])
   useEffect(() => { document.querySelector('.side [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' }) }, [at])

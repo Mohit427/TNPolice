@@ -54,7 +54,7 @@ def signup(name: str, username: str, password: str) -> dict:
     if username in password.lower():
         raise HTTPException(422, "The password must not contain the username.")
     _signups[:] = [t for t in _signups if time.time() - t < 600]
-    if len(_signups) >= 10:
+    if len(_signups) >= (60 if settings.ONLINE else 10):
         raise HTTPException(429, "Too many new accounts. Wait ten minutes and try again.")
     try:
         db.execute("INSERT INTO users(username,name,role,pw_hash,approved) VALUES(?,?,'analyst',?,?)", (username, name, hash_pw(password), int(settings.DEMO_MODE)))
@@ -66,7 +66,8 @@ def signup(name: str, username: str, password: str) -> dict:
 
 def login(username: str, password: str) -> tuple[str, dict]:
     recent = [t for t in _failures.get(username, []) if time.time() - t < 300]
-    if len(recent) >= 8:
+    practice = settings.ONLINE and username in RANK  # their password is public, so a stranger's wrong guesses must not lock them
+    if len(recent) >= 8 and not practice:
         raise HTTPException(429, "Too many wrong attempts. Wait five minutes and try again.")
     u = db.row("SELECT * FROM users WHERE username=?", (username,))
     if not check_pw(password, u["pw_hash"] if u else _DUMMY) or not u:

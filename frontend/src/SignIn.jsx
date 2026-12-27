@@ -46,6 +46,7 @@ export default function SignIn({ joining, onDone }) {
     <div className="signform">
       <div className="tabs" role="tablist"><button type="button" role="tab" aria-selected={!joining} onClick={() => pick(false)}>Log in</button><button type="button" role="tab" aria-selected={!!joining} onClick={() => { setMade(null); pick(true) }}>Sign up</button></div>
       <Problem error={error} />
+      {info?.online && <p className="muted">Online demo. Everyone shares it, so use a made-up name and no real case details. It resets itself after a quiet spell.</p>}
       {made && !joining && <p className="ok" role="status">{made.approved ? 'Account created. Log in with your new password.' : 'Account created. An administrator must approve it before you can log in.'}</p>}
       {joining ? <SignUp info={info} onMade={u => { setMade(u); pick(false) }} /> : <LogIn key={made?.username} info={info} start={made?.username || ''} ready={ready.current} onDone={onDone} />}
     </div></main>

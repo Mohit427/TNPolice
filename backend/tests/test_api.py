@@ -139,3 +139,14 @@ def test_signup(api, monkeypatch):
     a.put(f"/api/users/{ids['waiting']}", json={"role": "officer", "approved": False})
     assert w.post("/api/login", json=wait).status_code == 403
     assert w.get("/api/me").status_code == 401  # blocking ends the session
+
+
+def test_online_demo_refuses_risky_actions(api, monkeypatch):
+    monkeypatch.setattr(settings, "ONLINE", True)
+    c = TestClient(app, base_url="https://testserver")
+    for _ in range(9):
+        c.post("/api/login", json={"username": "admin", "password": "wrong"})
+    assert c.post("/api/login", json={"username": "admin", "password": auth.DEMO_PASSWORD}).status_code == 200
+    assert c.get("/api/status").json()["online"] and c.get("/api/overview").status_code == 200
+    for method, path in (("POST", "sites"), ("POST", "sites/1/recheck"), ("POST", "imports"), ("PUT", "settings"), ("PUT", "users/1"), ("GET", "users"), ("POST", "demo/evolve"), ("POST", "sources")):
+        assert c.request(method, "/api/" + path, json={}).status_code == 403, path

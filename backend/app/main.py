@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 
 import httpx
 from fastapi import Cookie, Depends, FastAPI, File, HTTPException, Response, UploadFile
-from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -22,6 +22,9 @@ async def lifespan(_):
     db.init()
     configdata.seed()
     auth.seed_users()
+    if settings.ONLINE:
+        yield
+        return
     for s in db.rows("SELECT id FROM blacklist_sources WHERE kind='file' AND enabled=1 AND last_sync IS NULL"):
         try:
             intel.sync_source(s["id"])
@@ -36,13 +39,20 @@ async def lifespan(_):
 
 
 app = FastAPI(title="Cyber Patrol", lifespan=lifespan, docs_url="/api/docs", openapi_url="/api/openapi.json")
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["*"] if settings.ONLINE else ["127.0.0.1", "localhost", "testserver"])
 analyst, officer, admin = auth.need("analyst"), auth.need("officer"), auth.need("admin")
+
+
+ONLINE_WRITES = re.compile(r"/api/(login|logout|signup|sites/\d+/(review|monitor|notices|flags/\d+)|notices/\d+/sent|alerts/\d+/seen)")
 
 
 @app.middleware("http")
 async def headers(request, call_next):
-    r = await call_next(request)
+    path = request.url.path
+    if settings.ONLINE and path.startswith("/api/") and (path == "/api/users" or request.method not in ("GET", "HEAD") and not ONLINE_WRITES.fullmatch(path)):
+        r = JSONResponse({"detail": "This is switched off in the online demo. It works in the installed app."}, 403)
+    else:
+        r = await call_next(request)
     r.headers["X-Content-Type-Options"] = "nosniff"
     r.headers["X-Frame-Options"] = "DENY"
     r.headers["Referrer-Policy"] = "no-referrer"
@@ -65,13 +75,13 @@ class Login(BaseModel):
 
 @app.get("/api/public")
 def public():
-    return {"demo": settings.DEMO_MODE, "demo_password": auth.DEMO_PASSWORD if settings.DEMO_MODE else None}
+    return {"demo": settings.DEMO_MODE, "online": settings.ONLINE, "demo_password": auth.DEMO_PASSWORD if settings.DEMO_MODE else None}
 
 
 @app.post("/api/login")
 def login(b: Login, response: Response):
     token, u = auth.login(b.username.strip().lower(), b.password)
-    response.set_cookie("patrol_session", token, httponly=True, samesite="strict", max_age=12 * 3600)
+    response.set_cookie("patrol_session", token, httponly=True, samesite="strict", secure=settings.ONLINE, max_age=12 * 3600)
     db.audit(u["username"], "Signed in")
     return {"id": u["id"], "username": u["username"], "name": u["name"], "role": u["role"]}
 
@@ -132,7 +142,7 @@ def status(u=Depends(analyst)):
         r = db.row("SELECT complaint_id x FROM complaints WHERE id=?" if cur["kind"] == "complaint" else "SELECT url x FROM sites WHERE id=?", (cur["id"],))
         label = r and r["x"]
     return {"waiting": pipeline.jobs.qsize(), "done": pipeline.progress["done"], "total": pipeline.progress["total"],
-            "current": cur and {**cur, "label": label}, "ai": llm.status(), "demo": settings.DEMO_MODE,
+            "current": cur and {**cur, "label": label}, "ai": {"available": False, "reason": ""} if settings.ONLINE else llm.status(), "demo": settings.DEMO_MODE and not settings.ONLINE, "online": settings.ONLINE,
             "alerts": db.row("SELECT COUNT(*) n FROM alerts WHERE ack_at IS NULL")["n"]}
 
 
