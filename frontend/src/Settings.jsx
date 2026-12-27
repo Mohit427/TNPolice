@@ -68,13 +68,25 @@ function Domains({ d, reload }) {
     <div className="scroll tall"><table><tbody>{d.domains.map(x => <tr key={x.domain}><td>{x.domain}</td><td>{x.status}</td><td>{x.action_taken || x.notes}</td><td className="muted">{x.source}</td></tr>)}</tbody></table></div></section>
 }
 
+function Accounts() {
+  const { user } = useApp()
+  const act = useAction()
+  const { data, error, reload } = useData('/users')
+  if (!data) return error ? <Problem error={error} retry={reload} /> : <Loading />
+  const save = (a, patch) => act(() => api(`/users/${a.id}`, { method: 'PUT', body: { role: a.role, approved: !!a.approved, ...patch } }), 'Account saved.').then(reload)
+  return <section><h2>Accounts</h2><p className="muted">People who signed up. A blocked account can't log in, and is logged out at once.</p>
+    <div className="scroll"><table><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Can log in</th></tr></thead><tbody>{data.map(a => <tr key={a.id}><td translate="no">{a.name}</td><td translate="no">{a.username}</td>
+      <td><select aria-label={`Role of ${a.username}`} disabled={a.id === user.id} value={a.role} onChange={e => save(a, { role: e.target.value })}><option value="analyst">Analyst</option><option value="officer">Officer</option><option value="admin">Admin</option></select></td>
+      <td><input type="checkbox" aria-label={`Let ${a.username} log in`} disabled={a.id === user.id} checked={!!a.approved} onChange={e => save(a, { approved: e.target.checked })} /></td></tr>)}</tbody></table></div></section>
+}
+
 export default function Settings() {
   const { can } = useApp()
   const { data: d, error, reload } = useData('/settings')
   const [tab, setTab] = useState('rules')
   if (!d) return error ? <Problem error={error} retry={reload} /> : <Loading />
-  const locked = !can('admin'), P = { rules: Rules, general: General, sources: Sources, categories: Categories, domains: Domains }[tab]
+  const locked = !can('admin'), P = { rules: Rules, general: General, sources: Sources, categories: Categories, domains: Domains, accounts: Accounts }[tab]
   return <><Band title="Settings">{locked && <p className="lead">You can view these settings. An administrator can change them.</p>}
-    <div className="tabs" role="tablist">{[['rules', 'Red-flag rules'], ['general', 'General'], ['sources', 'Blacklist sources'], ['categories', 'Categories'], ['domains', 'Domain register']].map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>)}</div></Band>
+    <div className="tabs" role="tablist">{[['rules', 'Red-flag rules'], ['general', 'General'], ['sources', 'Blacklist sources'], ['categories', 'Categories'], ['domains', 'Domain register'], ...(locked ? [] : [['accounts', 'Accounts']])].map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>)}</div></Band>
     <div role="tabpanel" className="narrow"><P d={d} reload={reload} locked={locked} /></div></>
 }

@@ -1,7 +1,9 @@
-"""Sign-in, roles and sessions. Analysts investigate and review, officers also issue notices, admins also change settings."""
+"""Accounts, sign-in, roles and sessions. Analysts investigate and review, officers also issue notices, admins also change settings."""
 import hashlib
 import hmac
+import re
 import secrets
+import sqlite3
 import time
 from datetime import datetime, timedelta
 
@@ -12,6 +14,7 @@ from . import db, settings
 DEMO_PASSWORD = "patrol-demo"
 RANK = {"analyst": 1, "officer": 2, "admin": 3}
 _failures: dict[str, list[float]] = {}
+_signups: list[float] = []
 
 
 def hash_pw(pw: str, salt: bytes | None = None) -> str:
@@ -39,6 +42,28 @@ def seed_users() -> None:
         db.execute("INSERT INTO users(username,name,role,pw_hash) VALUES(?,?,?,?)", (u, n, r, hash_pw(p)))
 
 
+def signup(name: str, username: str, password: str) -> dict:
+    """Makes an analyst account, the lowest role. Outside demo mode an administrator must approve it before it can be used."""
+    name, username = " ".join(name.split()), username.strip().lower()
+    if not 2 <= len(name) <= 80:
+        raise HTTPException(422, "Enter your full name.")
+    if not re.fullmatch(r"[a-z0-9][a-z0-9._-]{2,31}", username):
+        raise HTTPException(422, "Use 3 to 32 letters, numbers, dots or dashes for the username.")
+    if not 8 <= len(password) <= 128:
+        raise HTTPException(422, "Use a password of 8 to 128 characters.")
+    if username in password.lower():
+        raise HTTPException(422, "The password must not contain the username.")
+    _signups[:] = [t for t in _signups if time.time() - t < 600]
+    if len(_signups) >= 10:
+        raise HTTPException(429, "Too many new accounts. Wait ten minutes and try again.")
+    try:
+        db.execute("INSERT INTO users(username,name,role,pw_hash,approved) VALUES(?,?,'analyst',?,?)", (username, name, hash_pw(password), int(settings.DEMO_MODE)))
+    except sqlite3.IntegrityError:
+        raise HTTPException(409, "This username is taken. Choose another one.")
+    _signups.append(time.time())
+    return {"username": username, "approved": settings.DEMO_MODE}
+
+
 def login(username: str, password: str) -> tuple[str, dict]:
     recent = [t for t in _failures.get(username, []) if time.time() - t < 300]
     if len(recent) >= 8:
@@ -47,6 +72,8 @@ def login(username: str, password: str) -> tuple[str, dict]:
     if not check_pw(password, u["pw_hash"] if u else _DUMMY) or not u:
         _failures[username] = recent + [time.time()]
         raise HTTPException(401, "The username or password is wrong.")
+    if not u["approved"]:
+        raise HTTPException(403, "An administrator must approve this account before you can log in.")
     _failures.pop(username, None)
     token = secrets.token_urlsafe(32)
     db.execute("DELETE FROM sessions WHERE expires_at<?", (db.now(),))
@@ -60,7 +87,7 @@ def logout(token: str | None) -> None:
 
 
 def current(patrol_session: str | None = Cookie(None)) -> dict:
-    u = db.row("SELECT u.id,u.username,u.name,u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?",
+    u = db.row("SELECT u.id,u.username,u.name,u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND u.approved=1",
                (hashlib.sha256((patrol_session or "").encode()).hexdigest(), db.now()))
     if not u:
         raise HTTPException(401, "Sign in to continue.")

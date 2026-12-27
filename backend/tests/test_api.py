@@ -113,3 +113,28 @@ def test_bad_uploads_and_addresses(api):
     assert api.post("/api/imports", files={"file": ("a.txt", "x")}).status_code == 422
     assert api.post("/api/imports", files={"file": ("a.csv", "x,y\n1,2")}).status_code == 422
     assert api.post("/api/sites", json={"url": "not a url"}).status_code == 422
+
+
+def test_signup(api, monkeypatch):
+    c, a, w = TestClient(app), TestClient(app), TestClient(app)  # three separate browsers
+    new = {"name": "Kavya R", "username": "Kavya.R", "password": "marina sunrise"}
+    assert c.get("/api/overview").status_code == 401
+    for bad in ({"name": " "}, {"username": "a b"}, {"password": "short"}, {"password": "kavya.r-2026"}):
+        assert c.post("/api/signup", json={**new, **bad}).status_code == 422
+    assert c.post("/api/signup", json={**new, "role": "admin"}).json() == {"username": "kavya.r", "approved": True}
+    assert c.post("/api/signup", json=new).status_code == 409
+    assert c.get("/api/overview").status_code == 401  # signing up does not open the dashboard
+    me = c.post("/api/login", json={"username": "kavya.r", "password": "marina sunrise"}).json()
+    assert me["role"] == "analyst" and c.get("/api/users").status_code == 403
+    assert "marina" not in str(db.rows("SELECT * FROM users"))
+    monkeypatch.setattr(auth.settings, "DEMO_MODE", False)
+    assert c.post("/api/signup", json={**new, "username": "waiting"}).json()["approved"] is False
+    wait = {"username": "waiting", "password": "marina sunrise"}
+    assert w.post("/api/login", json=wait).status_code == 403
+    a.post("/api/login", json={"username": "admin", "password": auth.DEMO_PASSWORD})
+    ids = {u["username"]: u["id"] for u in a.get("/api/users").json()}
+    assert a.put(f"/api/users/{ids['admin']}", json={"role": "analyst", "approved": True}).status_code == 409
+    assert a.put(f"/api/users/{ids['waiting']}", json={"role": "officer", "approved": True}).status_code == 200
+    assert w.post("/api/login", json=wait).json()["role"] == "officer" and w.get("/api/me").status_code == 200
+    a.put(f"/api/users/{ids['waiting']}", json={"role": "officer", "approved": False})
+    assert w.get("/api/me").status_code == 401  # blocking ends the session

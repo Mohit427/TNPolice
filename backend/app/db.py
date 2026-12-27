@@ -14,7 +14,8 @@ _write_lock = threading.RLock()
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users(
   id INTEGER PRIMARY KEY, username TEXT UNIQUE NOT NULL, name TEXT NOT NULL,
-  role TEXT NOT NULL CHECK(role IN ('analyst','officer','admin')), pw_hash TEXT NOT NULL);
+  role TEXT NOT NULL CHECK(role IN ('analyst','officer','admin')), pw_hash TEXT NOT NULL,
+  approved INTEGER NOT NULL DEFAULT 1);
 CREATE TABLE IF NOT EXISTS sessions(
   token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), expires_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -170,3 +171,5 @@ def verify_audit() -> dict:
 def init() -> None:
     with tx() as con:
         con.executescript(SCHEMA)
+        if "approved" not in [c[1] for c in con.execute("PRAGMA table_info(users)")]:  # databases made before sign-up existed
+            con.execute("ALTER TABLE users ADD COLUMN approved INTEGER NOT NULL DEFAULT 1")

@@ -75,11 +75,11 @@ function Root() {
   useEffect(() => { api('/me').then(setUser).catch(() => setUser(null)); const f = () => setUser(null); addEventListener('signed-out', f); return () => removeEventListener('signed-out', f) }, [])
   const [page] = useHash()
   useTorch(); useLang() // the whole app is drawn again when the language changes
-  const enter = u => { if (!page || page === 'signin') location.hash = '#/overview'; setUser(u) }
-  useEffect(() => { if (user && page === 'signin') location.hash = '#/overview' }, [user, page])
+  const door = page === 'signin' || page === 'signup'
+  const enter = u => { setUser(u); if (door) location.hash = '#/overview' }
   if (user === undefined) return null
-  if (!page) return <Landing user={user} onIn={enter} />
-  return user ? <Shell user={user} onOut={() => setUser(null)} /> : <SignIn onDone={enter} />
+  if (!page) return <Landing />
+  return user && !door ? <Shell user={user} onOut={() => setUser(null)} /> : <SignIn joining={page === 'signup'} onDone={enter} />
 }
 
 createRoot(document.getElementById('root')).render(<Root />)

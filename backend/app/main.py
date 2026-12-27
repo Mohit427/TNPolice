@@ -76,6 +76,19 @@ def login(b: Login, response: Response):
     return {"username": u["username"], "name": u["name"], "role": u["role"]}
 
 
+class SignUp(BaseModel):
+    name: str
+    username: str
+    password: str
+
+
+@app.post("/api/signup")
+def signup(b: SignUp):
+    u = auth.signup(b.name, b.username, b.password)
+    db.audit(u["username"], "Created account")
+    return u
+
+
 @app.post("/api/logout")
 def logout(response: Response, patrol_session: str | None = Cookie(None)):
     auth.logout(patrol_session)
@@ -86,6 +99,28 @@ def logout(response: Response, patrol_session: str | None = Cookie(None)):
 @app.get("/api/me")
 def me(u=Depends(analyst)):
     return u
+
+
+class Account(BaseModel):
+    role: str = Field(pattern="^(analyst|officer|admin)$")
+    approved: bool
+
+
+@app.get("/api/users")
+def users(u=Depends(admin)):
+    return db.rows("SELECT id, username, name, role, approved FROM users ORDER BY approved, username")
+
+
+@app.put("/api/users/{uid}")
+def change_user(uid: int, b: Account, u=Depends(admin)):
+    old = found(db.row("SELECT * FROM users WHERE id=?", (uid,)), "account")
+    if uid == u["id"]:
+        raise HTTPException(409, "You can't change your own account. Ask another administrator.")
+    db.execute("UPDATE users SET role=?, approved=? WHERE id=?", (b.role, int(b.approved), uid))
+    if not b.approved:
+        db.execute("DELETE FROM sessions WHERE user_id=?", (uid,))
+    db.audit(u["username"], "Changed account", old["username"], f"{b.role}, {'approved' if b.approved else 'blocked'}")
+    return {"ok": True}
 
 
 # ---------- overview ----------

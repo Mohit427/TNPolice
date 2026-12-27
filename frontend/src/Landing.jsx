@@ -4,7 +4,6 @@ import deposit from './assets/deposit.jpg'
 import { current, useLang } from './lang'
 import Switch from './lang/Switch'
 import { calm, Count } from './motion'
-import { SignInForm } from './SignIn'
 
 // Every address is made up. The ones with a tell are the practice scam sites that come with the app.
 const SITES = [['madurai-weavers.example'], ['kovai-cycles.example'], ['nilabank-kyc.test', 'Asks for your CVV and OTP'], ['marina-books.example'], ['chettinad-kitchen.example'], ['quickrupee-loan.test', 'Wants a fee before the loan'],
@@ -72,7 +71,7 @@ function Guide({ spot, map, route, found, onTime }) {
   </aside>
 }
 
-const PARTS = ['The complaint', 'The site check', 'The score', 'The decision', 'Sign in']
+const PARTS = ['The complaint', 'The site check', 'The score', 'The decision', 'Log in']
 
 /** Five dots for the five parts still to come. The light slides down the line with the scroll and fills each dot it passes. */
 function Dots({ bar, at, onGo }) {
@@ -80,7 +79,7 @@ function Dots({ bar, at, onGo }) {
     {PARTS.map((t, i) => <button key={t} type="button" className={at > i ? 'past' : undefined} aria-current={at === i + 1 ? 'step' : undefined} aria-label={t} style={{ top: `${(i + 1) * 20}%` }} onClick={() => onGo(i + 1)}><span aria-hidden>{t}</span></button>)}</nav>
 }
 
-export default function Landing({ user, onIn }) {
+export default function Landing() {
   const canvas = useRef(), page = useRef(), city = useRef(null), points = useRef(81), bar = useRef()
   const [at, setAt] = useState(0) // the part in the middle of the screen
   const [found, setFound] = useState([])
@@ -120,11 +119,11 @@ export default function Landing({ user, onIn }) {
     {spot && plan && !flat && <Guide spot={spot} found={found.length} {...plan} onTime={m => city.current?.time(m)} />}
     <Dots bar={bar} at={at} onGo={i => show(page.current.querySelectorAll('.stop')[i])} />
     <header className="lnav"><a className="brand" href="#/"><img src="/icon.svg" alt="" width="30" height="30" />Cyber Patrol <span lang="ta">இணைய ரோந்து</span></a>
-      <div className="right"><Switch />{user ? <a className="btn torch" href="#/overview">Open the dashboard</a> : <button className="btn ghost" onClick={() => go('gate')}>Sign in</button>}</div></header>
+      <div className="right"><Switch /><a className="btn ghost" href="#/signin">Log in</a></div></header>
     <main>
       <section className="stop hero"><div><h1>Every scam site has a tell.</h1>
         <p>Cyber Patrol reads the day’s cybercrime complaints, checks every website in them, and gives officers a scored case with the evidence attached.</p>
-        <div className="actions"><button className="btn torch big" onClick={() => go('report')}>Fly the beat<ArrowDown size={18} aria-hidden /></button>{user ? <a className="btn ghost big" href="#/overview">Open the dashboard</a> : <button className="btn ghost big" onClick={() => go('gate')}>Go straight in</button>}</div></div>
+        <div className="actions"><button className="btn torch big" onClick={() => go('report')}>Fly the beat<ArrowDown size={18} aria-hidden /></button><a className="btn ghost big" href="#/signin">Open the dashboard</a></div></div>
         {!flat && <p className={away ? 'tally away' : 'tally'} aria-hidden><Flag size={18} />{found.length === SCAMS ? 'City cleared. The agent does this for every complaint.' : found.length ? `${found.length} of ${SCAMS} scam sites caught. Keep flying.` : 'You hold the torch. Catch the scam sites.'}</p>}</section>
 
       <section className="stop" id="report"><div><h2>Someone reports a loss</h2><p>The app reads the daily complaint file in English or Tamil and picks out every website, handle and payment ID.</p>
@@ -136,8 +135,8 @@ export default function Landing({ user, onIn }) {
 
       <section className="stop"><div><h2>You make the call</h2><p>The AI reads and suggests. An officer confirms or rejects, and only confirmed findings reach a notice.</p><Hold onSeal={on => city.current?.seal(on)} /></div></section>
 
-      <section className="stop gate" id="gate"><div><h2>The city is yours to patrol.</h2><p>Inside, every website you check becomes a building in this city.</p>{user && <a className="btn torch big" href="#/overview">Open the dashboard<ArrowRight size={18} aria-hidden /></a>}</div>
-        {!user && <SignInForm onDone={onIn} />}
+      <section className="stop gate" id="gate"><div><h2>The city is yours to patrol.</h2><p>Inside, every website you check becomes a building in this city.</p>
+        <div className="actions"><a className="btn torch big" href="#/signin">Open the dashboard<ArrowRight size={18} aria-hidden /></a><a className="btn ghost big" href="#/signup">Sign up</a></div></div>
         <footer>Built for the Tamil Nadu Police Hackathon. All complaints, people and web addresses shown here are made up and have nothing to do with the real places in the scene. Satellite picture: Copernicus Sentinel-2. Buildings and roads: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>; building heights, wall colours and most trees are estimated. The AI model runs on this computer.</footer></section>
     </main>
   </div>

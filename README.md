@@ -28,7 +28,7 @@ Options: `--reset` clears stored data, `--port 8080` changes the port, `--real` 
 
 ## Try it in five minutes
 
-1. Sign in as **Officer** and choose **Load sample complaints**. The 14 complaints are made up.
+1. Choose **Open the dashboard**, pick the **Officer** practice account, log in and choose **Load sample complaints**. The 14 complaints are made up.
 2. Watch the queue in the sidebar while the agent works through the sites.
 3. Open **growfast-invest.test**. Look at the deposit page, the QR code and the **Agent log**.
 4. Confirm the red flags, save a decision, and draft the notice.
@@ -79,6 +79,7 @@ The local AI never sets a score. It reads complaints, suggests a category and he
 - A notice needs a confirmed category and at least one confirmed flag. The app never sends it.
 - The complainant's own contact details are left out of the identifier list.
 - Actions go into an activity log in which each entry hashes the one before, so later edits show.
+- The dashboard opens only after logging in, and opening the login page ends any earlier session. Anyone can sign up as an analyst. With `--real`, an administrator must approve the account first, in **Settings**, **Accounts**. Passwords are stored as salted hashes.
 - There are three roles: analysts investigate and review, officers also draft notices, administrators also change settings.
 
 ## Limits
