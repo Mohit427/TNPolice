@@ -146,7 +146,11 @@ export default function Case({ id }) {
 
 // The local AI's reason for opening a link ends the line and stays in its own words
 const CHOSE = 'Chosen by the local AI: '
-const ownLine = s => { const i = s.indexOf(CHOSE); return i < 0 ? tr(s) : tr(s.slice(0, i + CHOSE.length)) + s.slice(i + CHOSE.length) }
+const ownLine = s => {
+  const i = s.indexOf(CHOSE); if (i < 0) return tr(s)
+  const from = i + CHOSE.length, shot = s.lastIndexOf('Screenshot stored, SHA-256 '), end = shot > from ? shot : s.length
+  return tr(s.slice(0, from)) + s.slice(from, end) + tr(s.slice(end))
+}
 const Trace = ({ list }) => list.length ? <ol className="trace">{list.map((t, i) => <li key={i} className={t.status}><time>{t.at.slice(11, 19)}</time><div><b>{t.step}</b><p className="break" translate="no">{ownLine(t.detail)}</p></div></li>)}</ol> : <p className="muted">Waiting for its turn in the queue.</p>
 
 const History = ({ s }) => <><section><h2>Changes found</h2>{s.alerts.length ? <ul className="alerts">{s.alerts.map(a => <li key={a.id}><span className={`sev ${a.severity}`}>{a.kind}</span><p>{a.message}</p><time>{when(a.created_at)}</time></li>)}</ul> : <p className="muted">No changes since the first check. Turn on monitoring to check this site on a schedule.</p>}</section>
