@@ -40,13 +40,15 @@ def status(refresh: bool = False) -> dict:
     return out
 
 
-def ask_json(system: str, content: str, schema: dict, timeout: float = 180) -> dict | None:
+def ask_json(system: str, content: str, schema: dict, timeout: float = 180, model: str | None = None) -> dict | None:
     """One question, answered as JSON that follows the schema. None when the model can't answer."""
-    st = status()
-    if not st["available"]:
-        return None
+    if not model:
+        st = status()
+        if not st["available"]:
+            return None
+        model = st["model"]
     body = {
-        "model": st["model"], "stream": False, "think": False, "format": schema, "keep_alive": "20m",
+        "model": model, "stream": False, "think": False, "format": schema, "keep_alive": "20m",
         "options": {"temperature": 0, "num_ctx": 4096, "num_predict": 900},
         "messages": [{"role": "system", "content": system}, {"role": "user", "content": content}],
     }

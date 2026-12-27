@@ -18,6 +18,8 @@ The first start installs the Python packages and a private copy of Chromium. The
 
 For the local AI, run `ollama pull qwen3.5:2b` once, or `qwen3.5:4b` if the computer has about 4 GB of memory to spare. The app finds the model by itself. Without one, it uses its rules and patterns only, and says so in the sidebar.
 
+To compare models on the sample data, run `python tools/compare_models.py MODEL MODEL` with the names of two installed models.
+
 Options: `--reset` clears stored data, `--port 8080` changes the port, `--real` turns off the practice websites and demo accounts and creates one administrator with a random password.
 
 ## Try it in five minutes
