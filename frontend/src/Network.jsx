@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { inline, TYPE, useData } from './api'
-import { Loading, Problem, useApp } from './ui'
+import { Band, Loading, Problem, useApp } from './ui'
 
 const DIRECT = { redirect: 'Redirects to', payment_domain: 'Takes payment on' }
 
@@ -35,7 +35,7 @@ function Cluster({ c, n }) {
   const cut = (s, k) => k === 'certificate' ? s.slice(0, 14) + '…' : s.length > 34 ? s.slice(0, 32) + '…' : s
   const hover = id => ({ onMouseEnter: () => setHot(id), onMouseLeave: () => setHot(null), onFocus: () => setHot(id), onBlur: () => setHot(null) })
   return <section><h2>Cluster {n}: {c.domains} websites</h2><p className="muted">Connected by {kinds.map(inline).join(', ')}.</p>
-    <div className="scroll"><svg className={hot ? 'net focus' : 'net'} viewBox={`0 0 ${W} ${H}`} role="group" aria-label={`Cluster ${n}`}>
+    <div className="scroll night"><svg className={hot ? 'net focus' : 'net'} viewBox={`0 0 ${W} ${H}`} role="group" aria-label={`Cluster ${n}`}>
       {links.map((l, i) => { const [a, b] = at.get(l.source), [p, q] = at.get(l.target); return <path key={i} className={hot && (l.source === hot || l.target === hot) ? 'on' : ''} d={`M${a + 12},${b} C${a + 150},${b} ${p - 150},${q} ${p - 10},${q}`} /> })}
       {sites.map(s => { const [x, v] = at.get(s.id); const g = <g className={`node site ${(s.level || 'none').toLowerCase()} ${on.has(s.id) ? 'on' : ''}`} transform={`translate(${x},${v})`} {...hover(s.id)}><title>{s.level ? `${s.level} risk` : 'Not checked yet'}</title><rect x={-L} y={-ROW / 2} width={L + 14} height={ROW} fill="transparent" /><circle r="9" /><text x="-18" y="5">{cut(s.label)}</text></g>
         return s.site_id ? <a key={s.id} href={`#/websites/${s.site_id}`} aria-label={`${s.label}, ${s.level || 'not scored'}`}>{g}</a> : <g key={s.id}>{g}</g> })}
@@ -46,7 +46,6 @@ function Cluster({ c, n }) {
 export default function Network() {
   const { tick } = useApp()
   const { data, error, reload } = useData('/network', { deps: [tick] })
-  return <><header className="page"><h1>Network</h1></header>
-    <p className="lead">Websites that share a server, payment account, contact or payment page may be run by the same people. Websites are on the left, coloured by risk. What they share is on the right. Point at a row to follow its links.</p>
+  return <><Band title="Network"><p className="lead">Websites that share a server, payment account, contact or payment page may be run by the same people. Websites are on the left, coloured by risk. What they share is on the right. Point at a row to follow its links.</p></Band>
     {!data ? error ? <Problem error={error} retry={reload} /> : <Loading /> : data.clusters.length ? data.clusters.map((c, i) => <Cluster key={i} c={c} n={i + 1} />) : <p className="muted">No links yet. Clusters appear once two checked websites share something.</p>}</>
 }

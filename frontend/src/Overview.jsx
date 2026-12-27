@@ -1,10 +1,24 @@
-import { FileUp } from 'lucide-react'
+import { ArrowRight, FileUp } from 'lucide-react'
+import { useState } from 'react'
 import { api, rupees, TYPE, useData } from './api'
 import { Upload } from './Complaints'
-import { Bars, Button, Level, Loading, Problem, useAction, useApp } from './ui'
+import { Count } from './motion'
+import { Band, Bars, Button, Level, Loading, Problem, useAction, useApp } from './ui'
 
-const n = (x, word) => <><b>{x}</b> {word}{x === 1 ? '' : 's'}</>
+const n = (x, word) => <><b><Count to={x} /></b> {word}{x === 1 ? '' : 's'}</>
 const LEVELS = ['Critical', 'High', 'Medium', 'Low', 'Unclear']
+
+const TOP = 24
+/** Every checked website as a building: its height is the risk score, its light is the risk level. */
+function Skyline({ sites }) {
+  const [hot, setHot] = useState(null)
+  const list = sites.filter(s => s.level).sort((a, b) => b.score - a.score)
+  const on = s => ({ onMouseEnter: () => setHot(s), onFocus: () => setHot(s), onMouseLeave: () => setHot(null), onBlur: () => setHot(null) })
+  if (!list.length) return null
+  return <><ul className="skyline">{list.slice(0, TOP).map((s, i) => <li key={s.id} style={{ '--i': i }}><a href={`#/websites/${s.id}`} className={s.level.toLowerCase()} {...on(s)} aria-label={`${s.domain}, ${s.level} risk${s.level === 'Unclear' ? '' : `, score ${Math.round(s.score)}`}`}>
+      <b>{s.level === 'Unclear' ? '?' : Math.round(s.score)}</b><i style={{ height: `${10 + s.score * 1.5}px` }} /><span>{s.domain}</span></a></li>)}</ul>
+    <p className="under" aria-hidden>{hot ? <><b>{hot.domain}</b> {hot.level}{hot.level === 'Unclear' ? ', could not be read' : ` risk. ${hot.final_type || hot.ai_type}`}</> : `Each building is a website. The taller it stands, the higher its risk.${list.length > TOP ? ` Showing the top ${TOP}.` : ''}`}</p></>
+}
 
 export default function Overview() {
   const { status, tick, refreshStatus } = useApp()
@@ -13,28 +27,25 @@ export default function Overview() {
   const act = useAction()
   if (!d) return error ? <Problem error={error} retry={reload} /> : <Loading />
   const evolve = () => act(async () => { const r = await api('/demo/evolve', { method: 'POST' }); refreshStatus(); return r }, 'The practice site changed its server and UPI ID. Checking it again now.')
-  if (!d.complaints && !d.sites) return <section className="first">
-    <h1>Start with a complaint file</h1>
-    <p>Upload the daily NCRP export. The app finds every website, handle and payment ID in it, checks each website safely, and lists what needs your decision.</p>
-    <Upload />
-  </section>
+  if (!d.complaints && !d.sites) return <><Band title="Start with a complaint file" className="first"><p className="summary">Upload the daily NCRP export. The app finds every website, handle and payment ID in it, checks each website safely, and lists what needs your decision.</p></Band><section className="firstdrop"><Upload /></section></>
   const waiting = (sites || []).filter(s => s.verification === 'Pending' && s.level && s.level !== 'Low')
   const count = l => d.levels.find(x => x.level === l)?.n || 0
   const scored = LEVELS.reduce((a, l) => a + count(l), 0)
   return <>
-    <header className="page"><h1>Overview</h1><div className="actions">{status?.demo && <Button onClick={evolve}>Simulate a site change</Button>}<a className="btn primary" href="#/complaints"><FileUp size={16} aria-hidden />Add complaints</a></div></header>
-    <p className="summary">{n(d.complaints, 'complaint')} reporting <b>{rupees(d.amount)}</b> lost led to {n(d.sites, 'website')} and {n(d.indicators, 'identifier')}. So far: {n(d.confirmed, 'verified case')}, {n(d.notices, 'drafted notice')} and {n(d.monitored, 'monitored website')}.</p>
+    <Band title="Overview" className="tall" actions={<>{status?.demo && <Button onClick={evolve}>Simulate a site change</Button>}<a className="btn torch" href="#/complaints"><FileUp size={16} aria-hidden />Add complaints</a></>}>
+    <p className="summary">{n(d.complaints, 'complaint')} reporting <b><Count to={Math.round(d.amount)} format={rupees} /></b> lost led to {n(d.sites, 'website')} and {n(d.indicators, 'identifier')}. So far: {n(d.confirmed, 'verified case')}, {n(d.notices, 'drafted notice')} and {n(d.monitored, 'monitored website')}.</p>
+    <Skyline sites={sites || []} />
     {scored > 0 && <div className="split" role="img" aria-label={LEVELS.map(l => `${count(l)} ${l}`).join(', ')}>
-      {LEVELS.filter(count).map(l => <div key={l} className={l.toLowerCase()} style={{ flexGrow: count(l) }}><b>{count(l)}</b>{l}</div>)}</div>}
-    <div className="two">
-      <section><h2>Waiting for your decision</h2>
-        {waiting.length ? <ul className="queue">{waiting.slice(0, 8).map(s => <li key={s.id}><a href={`#/websites/${s.id}`}><Level level={s.level} score={s.score} /><span><b>{s.domain}</b><small>{s.ai_type}</small></span>
-          <small>{s.complaints} complaint{s.complaints === 1 ? '' : 's'}</small></a></li>)}</ul> : <p className="muted">Nothing is waiting. New cases appear here when a check finishes.</p>}
+      {LEVELS.filter(count).map(l => <div key={l} className={l.toLowerCase()} style={{ flexGrow: count(l) }}><b>{count(l)}</b>{l}</div>)}</div>}</Band>
+    <div className="desk">
+      <section className="card wide"><h2>Waiting for your decision</h2>
+        {waiting.length ? <ul className="queue">{waiting.slice(0, 8).map((s, i) => <li key={s.id} style={{ '--i': i }}><a data-spot href={`#/websites/${s.id}`}><Level level={s.level} score={s.score} /><span><b>{s.domain}</b><small>{s.ai_type}</small></span>
+          <small>{s.complaints ? `${s.complaints} complaint${s.complaints === 1 ? '' : 's'}` : 'Found by the agent'}</small><ArrowRight size={16} aria-hidden /></a></li>)}</ul> : <p className="muted">Nothing is waiting. New cases appear here when a check finishes.</p>}
         {waiting.length > 8 && <a href="#/websites">See all {waiting.length}</a>}</section>
-      <section><h2>Seen in more than one complaint</h2>
-        {d.repeat.length ? <table><tbody>{d.repeat.map(r => <tr key={r.type + r.value}><td className="muted">{TYPE[r.type] || r.type}</td><td className="break">{r.value}</td><td className="num">{r.n}</td></tr>)}</tbody></table> : <p className="muted">No identifier repeats yet.</p>}</section>
-      <section><h2>Website types</h2><Bars rows={d.types} /></section>
-      <section><h2>Most common red flags</h2><Bars rows={d.top_flags} /></section>
+      <section className="card"><h2>Seen in more than one complaint</h2>
+        {d.repeat.length ? <table><tbody>{d.repeat.map(r => <tr key={r.type + r.value}><td className="muted">{TYPE[r.type] || r.type}</td><td className="break">{r.value}</td><td className="num"><b className="times">{r.n}×</b></td></tr>)}</tbody></table> : <p className="muted">No identifier repeats yet.</p>}</section>
+      <section className="card"><h2>Website types</h2><Bars rows={d.types} /></section>
+      <section className="card full"><h2>Most common red flags</h2><Bars rows={d.top_flags} /></section>
     </div>
   </>
 }

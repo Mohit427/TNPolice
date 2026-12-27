@@ -4,7 +4,11 @@ An AI-assisted cyber patrolling platform for the Tamil Nadu Police hackathon pro
 
 It reads the daily NCRP complaint file, finds every website, handle and payment ID in it, checks each website safely, scores the risk with a reason for every point, and prepares a draft Section 79(3)(b) notice once an officer has confirmed the finding. Everything runs on one computer.
 
+![The front page, where a torch finds scam sites](docs/landing.png)
+
 ![A case, with the score, evidence, flags and officer decision](docs/case.png)
+
+![The Overview page, where each building is a website and its height is the risk score](docs/overview.png)
 
 ## Start it
 
@@ -93,3 +97,7 @@ python -m pytest            # backend tests, including real browser runs against
 cd frontend && npm install && npm run build   # rebuild the dashboard
 python demo/make_sample.py  # rebuild the sample complaint file
 ```
+
+## Design
+
+The interface is themed as a night patrol: a torch that finds scam sites on the front page, and night blue with torch yellow inside. The counting numbers, decoding addresses, spotlight rows and animated lists are written for this app and take their ideas from [React Bits](https://reactbits.dev). Lettering is Anek (Latin and Tamil) and Public Sans, both open fonts. Animations switch off when the computer is set to reduce motion.

@@ -8,6 +8,8 @@
     "build": "vite build"
   },
   "dependencies": {
+    "@fontsource-variable/anek-latin": "^6.0.0",
+    "@fontsource-variable/anek-tamil": "^6.0.0",
     "@fontsource-variable/public-sans": "^6.0.0",
     "@fontsource/noto-sans-tamil": "^6.0.0",
     "lucide-react": "^1.96.0",

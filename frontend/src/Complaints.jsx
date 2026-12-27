@@ -1,7 +1,7 @@
 import { FileUp, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { api, day, rupees, TYPE, useData } from './api'
-import { Button, Level, Loading, Problem, useAction, useApp } from './ui'
+import { Band, Button, Level, Loading, Problem, useAction, useApp } from './ui'
 
 export function Upload({ onDone }) {
   const { status, refreshStatus } = useApp()
@@ -14,7 +14,7 @@ export function Upload({ onDone }) {
   const sample = async () => { const r = await act(() => api('/demo/load', { method: 'POST' })); if (r) say(r.added ? `${r.added} sample complaints added. Reading them now.` : 'The sample complaints are already loaded.'); after(r) }
   return <div className={over ? 'drop over' : 'drop'} onDragOver={e => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)} onDrop={e => { e.preventDefault(); setOver(false); send(e.dataTransfer.files[0]) }}>
     <input ref={input} type="file" accept=".xlsx,.csv" hidden onChange={e => { send(e.target.files[0]); e.target.value = '' }} />
-    <Button kind="primary" icon={FileUp} onClick={() => input.current.click()}>Choose XLSX or CSV</Button>
+    <Button kind="torch" icon={FileUp} onClick={() => input.current.click()}>Choose XLSX or CSV</Button>
     <span>or drop the file here</span>
     {status?.demo && <Button onClick={sample}>Load sample complaints</Button>}
   </div>
@@ -54,12 +54,11 @@ export default function Complaints() {
   const [open, setOpen] = useState(null)
   const { data, error, reload } = useData(`/complaints?q=${encodeURIComponent(q)}&offset=${page * 50}`, { deps: [tick] })
   return <>
-    <header className="page"><h1>Complaints</h1><div className="actions"><a className="btn" href="/api/export/indicators.xlsx">Export identifiers</a></div></header>
-    <Upload onDone={reload} />
+    <Band title="Complaints" actions={<a className="btn" href="/api/export/indicators.xlsx">Export identifiers</a>}><Upload onDone={reload} /></Band>
     <Problem error={error} retry={reload} />
     <div className="toolbar"><input type="search" placeholder="Search complaints, districts or identifiers" aria-label="Search complaints" value={q} onChange={e => { setQ(e.target.value); setPage(0) }} />{data && <span className="muted">{data.total} complaint{data.total === 1 ? '' : 's'}</span>}</div>
     {!data ? !error && <Loading /> : <div className={open ? 'master open' : 'master'}>
-      <div className="scroll"><table className="rows"><thead><tr><th>Complaint</th><th>What happened</th><th>District</th><th className="num">Lost</th><th className="num">Identifiers</th></tr></thead>
+      <div className="scroll sheet"><table className="rows"><thead><tr><th>Complaint</th><th>What happened</th><th>District</th><th className="num">Lost</th><th className="num">Identifiers</th></tr></thead>
         <tbody>{data.items.map(c => <tr key={c.id} className={open === c.id ? 'on' : ''} onClick={() => setOpen(c.id)}>
           <td><button className="link">{c.complaint_id}</button><small>{day(c.reported_on)}</small></td><td><b>{c.subcategory || c.category}</b><small className="two-lines">{c.narrative}</small></td><td>{c.district}</td><td className="num">{rupees(c.amount)}</td>
           <td className="num">{c.extraction ? c.indicators : 'Waiting'}</td></tr>)}</tbody></table>

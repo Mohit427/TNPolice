@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { api, useData, when } from './api'
-import { Button, Loading, Problem, useAction, useApp } from './ui'
+import { Band, Button, Loading, Problem, useAction, useApp } from './ui'
 
 function Rules({ d, reload, locked }) {
   const act = useAction()
@@ -12,7 +12,7 @@ function Rules({ d, reload, locked }) {
   const add = () => act(() => api('/rules', { method: 'POST', body: { ...n, patterns: n.patterns.split('\n').map(x => x.trim()).filter(Boolean) } }), 'Rule added.').then(ok => { if (ok) { setN(blank); reload() } })
   return <section><h2>Red-flag rules</h2><p className="muted">The weight says how strongly one flag points to fraud, from 0 to 100. Changes apply from the next check of a website.</p>
     <table className="rules"><thead><tr><th>Rule</th><th>Weight</th><th>On</th></tr></thead>{groups.map(g => <tbody key={g}><tr><th colSpan={3} scope="rowgroup">{g}</th></tr>{d.rules.filter(r => r.grp === g).map(r => <Fragment key={r.id}><tr><td>{r.name}{r.kind === 'pattern' && <button className="link" onClick={() => setEdit(edit?.id === r.id ? null : { id: r.id, text: r.patterns.join('\n') })}>Edit words</button>}</td>
-      <td><input type="number" min="0" max="100" aria-label={`Weight of ${r.name}`} defaultValue={r.weight} disabled={locked} onBlur={e => +e.target.value !== r.weight && save(r, { weight: +e.target.value })} /></td>
+      <td className="wt" style={{ '--w': r.weight }}><input type="number" min="0" max="100" aria-label={`Weight of ${r.name}`} defaultValue={r.weight} disabled={locked} onBlur={e => +e.target.value !== r.weight && save(r, { weight: +e.target.value })} /></td>
       <td><input type="checkbox" aria-label={`Use ${r.name}`} checked={!!r.enabled} disabled={locked} onChange={e => save(r, { enabled: e.target.checked })} /></td></tr>
       {edit?.id === r.id && <tr><td colSpan={3}><label>Words or patterns, one per line<textarea rows={7} className="mono" disabled={locked} value={edit.text} onChange={e => setEdit({ ...edit, text: e.target.value })} /></label>{!locked && <Button kind="primary" onClick={() => save(r, { patterns: edit.text.split('\n').map(x => x.trim()).filter(Boolean) }).then(() => setEdit(null))}>Save words</Button>}</td></tr>}</Fragment>)}</tbody>)}</table>
     {!locked && <details><summary>Add a rule</summary><div className="formgrid"><label>Name<input value={n.name} onChange={e => setN({ ...n, name: e.target.value })} /></label><label>Group<select value={n.grp} onChange={e => setN({ ...n, grp: e.target.value })}>{groups.map(g => <option key={g}>{g}</option>)}</select></label>
@@ -74,7 +74,7 @@ export default function Settings() {
   const [tab, setTab] = useState('rules')
   if (!d) return error ? <Problem error={error} retry={reload} /> : <Loading />
   const locked = !can('admin'), P = { rules: Rules, general: General, sources: Sources, categories: Categories, domains: Domains }[tab]
-  return <><header className="page"><h1>Settings</h1></header>{locked && <p className="muted">You can view these settings. An administrator can change them.</p>}
-    <div className="tabs" role="tablist">{[['rules', 'Red-flag rules'], ['general', 'General'], ['sources', 'Blacklist sources'], ['categories', 'Categories'], ['domains', 'Domain register']].map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>)}</div>
+  return <><Band title="Settings">{locked && <p className="lead">You can view these settings. An administrator can change them.</p>}
+    <div className="tabs" role="tablist">{[['rules', 'Red-flag rules'], ['general', 'General'], ['sources', 'Blacklist sources'], ['categories', 'Categories'], ['domains', 'Domain register']].map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>)}</div></Band>
     <div role="tabpanel" className="narrow"><P d={d} reload={reload} locked={locked} /></div></>
 }

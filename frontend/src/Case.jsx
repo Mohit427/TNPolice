@@ -1,7 +1,8 @@
 import { ArrowLeft, Check, Download, FileText, RefreshCw, ShieldCheck, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api, day, inline, rupees, useData, when } from './api'
-import { Button, Facts, Level, Loading, Problem, useAction, useApp, Verdict } from './ui'
+import { Decode } from './motion'
+import { Button, Facts, Level, Loading, Problem, Score, useAction, useApp, Verdict } from './ui'
 
 const DECISIONS = [['accept', 'Accept the suggested category'], ['modify', 'Choose a different category'], ['benign', 'Mark as benign, a false positive'], ['reject', 'Reject the suggestion'], ['examine', 'Needs further examination']]
 
@@ -13,7 +14,7 @@ function Shots({ s }) {
   const shot = p.screenshot && file('screenshot', p.screenshot.sha256)
   return <section className="shots">
     {pages.length > 1 && <div className="seg" role="group" aria-label="Pages opened">{pages.map((x, n) => <button key={n} aria-pressed={n === i} onClick={() => setI(n)}>{new URL(x.final_url || x.url).pathname}</button>)}</div>}
-    {shot ? <a href={`/api/evidence/${shot.id}`} target="_blank" rel="noreferrer" title="Open the full screenshot"><img src={`/api/evidence/${shot.id}`} alt={`Screenshot of ${p.final_url}`} /></a>
+    {shot ? <a href={`/api/evidence/${shot.id}`} target="_blank" rel="noreferrer" title="Open the full screenshot"><span className="bar">{p.final_url}</span><img src={`/api/evidence/${shot.id}`} alt={`Screenshot of ${p.final_url}`} /></a>
       : <div className="noshot"><b>{p.outcome}</b><span>The page could not be captured. The attempt was recorded on {when(p.accessed_at)}.</span></div>}
     <Facts rows={[['Opened', p.url], p.final_url && p.final_url !== p.url && ['Ended at', p.final_url], ['Result', p.outcome + (p.http_status ? `, HTTP ${p.http_status}` : '') + (p.scheme ? `, ${p.scheme}` : '')],
       p.redirects.length > 0 && ['Redirects', p.redirects.map(r => `${r.url} (${r.status})`).join(' → ')], ['Captured', when(p.accessed_at)], shot && ['SHA-256', <code>{shot.sha256}</code>],
@@ -31,7 +32,7 @@ function Flags({ s, reload }) {
   return <section><header className="sub"><h2>Red flags</h2>{s.flags.some(f => f.officer_state === 'unreviewed') && <Button onClick={all}>Confirm the rest</Button>}</header>
     <p className="muted">{s.run.data.risk.flags} of {s.run.data.risk.applicable} checks raised a flag. Reject any you disagree with and the score updates. {s.run.data.risk.not_checked.length} checks could not be made on this site.</p>
     {groups.map(grp => <div key={grp} className="flaggroup"><h3>{grp} <small>{g[grp].flags} of {g[grp].applicable}</small></h3><ul>{s.flags.filter(f => f.grp === grp).map(f => <li key={f.id} className={f.officer_state}>
-      <span className="weight" title="Weight of this flag">{f.weight}</span><div><b>{f.name}</b><p>{f.reason}</p>{f.evidence && <q>{f.evidence}</q>}</div>
+      <span className="weight" title="Weight of this flag, out of 100">{f.weight}<i style={{ height: `${f.weight}%` }} /></span><div><b>{f.name}</b><p>{f.reason}</p>{f.evidence && <q>{f.evidence}</q>}</div>
       <span className="pair"><button aria-pressed={f.officer_state === 'confirmed'} aria-label={`Confirm: ${f.name}`} title="Confirm" onClick={() => set(f, 'confirmed')}><Check size={16} /></button>
         <button aria-pressed={f.officer_state === 'rejected'} aria-label={`Reject: ${f.name}`} title="Reject" onClick={() => set(f, 'rejected')}><X size={16} /></button></span></li>)}</ul></div>)}
   </section>
@@ -118,16 +119,13 @@ export default function Case({ id }) {
   const TABS = [['evidence', 'Evidence and flags'], ['payment', 'Payment'], ['domain', 'Domain and hosting'], ['links', 'Linked sites'], ['agent', 'Agent log'], ['history', `History${s.alerts.length ? ` (${s.alerts.length})` : ''}`]]
   const d = s.run?.data
   return <>
-    <a className="back" href="#/websites"><ArrowLeft size={16} aria-hidden />Websites</a>
-    <header className="page case"><div><h1>{s.domain}</h1><p className="break muted">{s.url}</p></div>
+    <div className="band case"><a className="back" href="#/websites"><ArrowLeft size={16} aria-hidden />Websites</a>
+    <header className="page case"><div><h1><Decode text={s.domain} /></h1><p className="break muted">{s.url}</p></div>
       <div className="actions"><Button icon={RefreshCw} disabled={busy} onClick={recheck}>{busy ? 'Checking' : 'Check again'}</Button><Button onClick={watch}>{s.monitored ? 'Stop monitoring' : 'Monitor'}</Button>{s.run && <><Button icon={ShieldCheck} onClick={verify}>Verify evidence</Button><a className="btn" href={`/api/sites/${id}/bundle`}><Download size={16} aria-hidden />Evidence ZIP</a></>}</div></header>
+    {s.run && <div className="verdictline"><Score level={s.verified.level} score={s.verified.score} /><Facts rows={[['Red-flag percentage', `${s.verified.percentage}%, ${s.verified.flags} of ${d.risk.applicable} checks`], ['Payment risk', `${Math.round(s.verified.payment.score)}%, ${s.verified.payment.flags} flags`], ['Category', s.final_type || `${s.run.ai_type} (suggested)`], ['Our records', d.domain_status.status], ['Complaints', s.complaints.map(c => `${c.complaint_id}${c.amount ? `, ${rupees(c.amount)}` : ''}`).join('; ') || s.origin || 'Added by hand'], ['Suggested action', d.action]]} /></div>}</div>
     {check && <p className={check.every(c => c.ok) ? 'ok' : 'problem'} role="status">{check.every(c => c.ok) ? `All ${check.length} evidence files match the hashes taken at capture.` : check.filter(c => !c.ok).map(c => `${c.path}: ${c.problem}`).join('. ')}</p>}
     {s.error && <p className="problem" role="alert">The last check stopped with an error: {s.error}</p>}
     {!s.run ? <section><h2>{busy ? 'The agent is working on this site' : 'No result yet'}</h2><Trace list={s.trace} /></section> : <>
-      <div className="verdictline">
-        <div className={`bigscore ${s.verified.level.toLowerCase()}`}>{s.verified.level === 'Unclear' ? <span>Risk unclear<small>The site could not be read, so this is not a sign that it is safe</small></span> : <><b>{Math.round(s.verified.score)}</b><span>{s.verified.level} risk<small>weighted score out of 100</small></span></>}</div>
-        <Facts rows={[['Red-flag percentage', `${s.verified.percentage}%, ${s.verified.flags} of ${d.risk.applicable} checks`], ['Payment risk', `${Math.round(s.verified.payment.score)}%, ${s.verified.payment.flags} flags`], ['Category', s.final_type || `${s.run.ai_type} (suggested)`], ['Our records', d.domain_status.status], ['Complaints', s.complaints.map(c => `${c.complaint_id}${c.amount ? `, ${rupees(c.amount)}` : ''}`).join('; ') || s.origin || 'Added by hand'], ['Suggested action', d.action]]} />
-      </div>
       {s.availability !== d.pages[0].outcome && s.availability && <p className="problem">On the latest check the site could not be read: {s.availability}. The last good capture is shown below.</p>}
       {d.net.simulated && <p className="muted">Practice website. Its registration and hosting details are simulated.</p>}
       <div className="tabs" role="tablist">{TABS.map(([k, label]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{label}</button>)}</div>
