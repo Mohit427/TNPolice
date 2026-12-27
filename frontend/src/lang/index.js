@@ -29,16 +29,19 @@ function find(s, deep = 0) {
     // The words that vary keep their own numbers, so match against the text itself
     const parts = en.split('{}').map(p => p.split('#').map(q => q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(?:\\d[\\d,.]*)')), m = s.match(new RegExp(`^${parts.join('(.+?)')}$`, 'is'))
     if (!m) continue
-    let i = 1; const fixed = en.split('{}').length - 1, rest = m.slice(1, fixed + 1), outside = rest.reduce((a, r) => a.replace(r, ''), s)
+    const fixed = en.split('{}').length - 1, rest = m.slice(1, fixed + 1), outside = rest.reduce((a, r) => a.replace(r, ''), s)
+    if (!quoted(en) && !en.endsWith(': {}') && rest.some(r => /[.!?] [A-Z]/.test(r))) continue
     if ((en.match(/[a-z]{2,}/gi) || []).length < 4 && !rest.every(short)) continue
-    return numbers(ta, outside).replace(/\{(\d?)\}/g, (_, k) => { const r = rest[k ? k - 1 : i++ - 1]; return quoted(en) ? r : find(r, deep + 1) ?? r })
+    let i = 1; const out = numbers(ta, outside).replace(/\{(\d?)\}/g, (_, k) => { const r = rest[k ? k - 1 : i++ - 1]; return quoted(en) ? r : find(r, deep + 1) ?? r })
+    if (out !== s) return out
   }
   for (const [cut, glue] of [['; ', '; '], [' · ', ' · '], ['. ', '. '], [', ', ', ']]) {
     const p = s.split(cut); if (p.length < 2) continue
     const q = p.map((x, i) => find(x, deep + 1) ?? (cut === '. ' && i < p.length - 1 ? find(x + '.', deep + 1)?.replace(/\.$/, '') : null))
     if (q.some(x => x != null) && !p.some((x, i) => q[i] == null && sentence(x))) return p.map((x, i) => q[i] ?? x).join(glue)
   }
-  return null
+  const bare = s.endsWith('.') && find(s.slice(0, -1), deep + 1)
+  return bare ? bare + '.' : null
 }
 
 let lang = 'en'

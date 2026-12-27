@@ -4,7 +4,7 @@ import { current, tr } from './index'
 /* React's own element maker, with one step before it: in Tamil, text and labels of page elements are translated.
    Anything a person or the AI wrote, or that was read off a website, goes in an element marked translate="no", which is left exactly as it is. */
 
-const LABELS = ['title', 'aria-label', 'placeholder', 'alt'], ORIGINAL = new Set(['code', 'q', 'mark', 'blockquote', 'style', 'script'])
+const LABELS = ['title', 'aria-label', 'placeholder', 'alt'], ORIGINAL = new Set(['code', 'q', 'mark', 'style', 'script'])
 const plain = c => typeof c === 'string' || typeof c === 'number'
 
 function translate(type, props) {
