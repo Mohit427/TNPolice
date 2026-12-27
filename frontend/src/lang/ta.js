@@ -161,4 +161,7 @@ export default {
 
   // Agent log, second part
   'Found {}': 'கண்டறிந்தது: {}', 'Chosen by the local AI:': 'உள்ளக AI தேர்வு:', '{}, #% confidence': '{}, #% நம்பகத்தன்மை', 'Rules and keywords': 'விதிகளும் முக்கியச் சொற்களும்', 'Local AI ({}) with rules': 'உள்ளக AI ({}) மற்றும் விதிகள்', 'Waiting for an officer to verify': 'அதிகாரியின் சரிபார்ப்புக்காகக் காத்திருக்கிறது', '{} after # redirect(s) to {}': '{}, # திசைமாற்றங்களுக்குப் பின் {}', 'http://{}: {}': 'http://{}: {}', 'https://{}: {}': 'https://{}: {}', '{} (no HTTPS service, opened over http)': '{} (HTTPS சேவை இல்லை, http வழியாகத் திறக்கப்பட்டது)', 'UPI ID {}': 'UPI ஐடி {}', 'email {}': 'மின்னஞ்சல் {}', 'bank account {}': 'வங்கிக் கணக்கு {}', 'crypto wallet {}': 'கிரிப்டோ வாலட் {}', 'certificate {}': 'சான்றிதழ் {}',
+
+  // Scroll dots
+  'The complaint': 'புகார்', 'The site check': 'தளச் சோதனை', 'The score': 'மதிப்பெண்', 'The decision': 'முடிவு', 'Parts of this page': 'இந்தப் பக்கத்தின் பகுதிகள்',
 }

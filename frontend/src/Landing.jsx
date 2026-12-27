@@ -72,8 +72,17 @@ function Guide({ spot, map, route, found, onTime }) {
   </aside>
 }
 
+const PARTS = ['The complaint', 'The site check', 'The score', 'The decision', 'Sign in']
+
+/** Five dots for the five parts still to come. The light slides down the line with the scroll and fills each dot it passes. */
+function Dots({ bar, at, onGo }) {
+  return <nav className="dots" ref={bar} aria-label="Parts of this page"><i className="lit" aria-hidden /><i className="light" aria-hidden />
+    {PARTS.map((t, i) => <button key={t} type="button" className={at > i ? 'past' : undefined} aria-current={at === i + 1 ? 'step' : undefined} aria-label={t} style={{ top: `${(i + 1) * 20}%` }} onClick={() => onGo(i + 1)}><span aria-hidden>{t}</span></button>)}</nav>
+}
+
 export default function Landing({ user, onIn }) {
-  const canvas = useRef(), page = useRef(), city = useRef(null), points = useRef(81)
+  const canvas = useRef(), page = useRef(), city = useRef(null), points = useRef(81), bar = useRef()
+  const [at, setAt] = useState(0) // the part in the middle of the screen
   const [found, setFound] = useState([])
   const [spot, setSpot] = useState(null), [plan, setPlan] = useState(null)
   const [away, setAway] = useState(false) // the hint leaves before it would slide under the header
@@ -86,6 +95,7 @@ export default function Landing({ user, onIn }) {
       const y = scrollY + innerHeight / 2, s = [...page.current.querySelectorAll('.stop')], mid = s.map(e => e.offsetTop + e.offsetHeight / 2)
       let i = mid.findIndex(m => m > y)
       const x = i === 0 ? 0 : i < 0 ? s.length - 1 : i - 1 + (y - mid[i - 1]) / (mid[i] - mid[i - 1])
+      bar.current.style.setProperty('--at', x / (s.length - 1)); setAt(Math.round(x))
       city.current?.scroll(x / (s.length - 1))
     }
     const point = e => { page.current?.style.setProperty('--tx', `${e.clientX}px`); page.current?.style.setProperty('--ty', `${e.clientY}px`); city.current?.point(e.clientX, e.clientY) }
@@ -98,15 +108,17 @@ export default function Landing({ user, onIn }) {
       if (import.meta.env.DEV) window.__city = city.current
       scroll()
     }).catch(e => { console.error(e); setFlat(true) }) // no 3D on this computer: the page still works without it
+    scroll()
     addEventListener('scroll', scroll, { passive: true }); addEventListener('resize', scroll); addEventListener('pointermove', point, { passive: true })
     return () => { dead = true; removeEventListener('scroll', scroll); removeEventListener('resize', scroll); removeEventListener('pointermove', point); city.current?.stop(); city.current = null }
   }, [])
   const lang = useLang()
   useEffect(() => { city.current?.words() }, [lang]) // the signs in the city change too
-  const go = id => document.getElementById(id).scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' })
+  const show = e => e.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }), go = id => show(document.getElementById(id))
   return <div className="landing" ref={page}>
     <canvas ref={canvas} className="world" aria-hidden />
     {spot && plan && !flat && <Guide spot={spot} found={found.length} {...plan} onTime={m => city.current?.time(m)} />}
+    <Dots bar={bar} at={at} onGo={i => show(page.current.querySelectorAll('.stop')[i])} />
     <header className="lnav"><a className="brand" href="#/"><img src="/icon.svg" alt="" width="30" height="30" />Cyber Patrol <span lang="ta">இணைய ரோந்து</span></a>
       <div className="right"><Switch />{user ? <a className="btn torch" href="#/overview">Open the dashboard</a> : <button className="btn ghost" onClick={() => go('gate')}>Sign in</button>}</div></header>
     <main>
