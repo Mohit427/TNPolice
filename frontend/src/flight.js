@@ -22,7 +22,7 @@ const PATH = [
   [4.5, [566, 62, 2150], [590, 30, 2360]],
   [5, [420, 43, 2293], [604, 37, 2368]],
 ]
-const START = 372, END = 399 // 6:12 to 6:39 AM: the sun comes up on the way
+const START = 375, END = 408 // 6:15 to 6:48 AM: the sun comes up on the way
 export const PLACES = [[0, 'Ripon Building'], [.28, 'Chennai Central'], [.62, 'Cooum River'], [.95, 'Periyar Bridge'], [1.25, 'Anna Salai'], [1.8, 'LIC Building'], [2.5, 'Wallajah Road'], [2.85, 'Chepauk Stadium'], [3.35, 'Kamarajar Salai'], [3.85, 'Police headquarters'], [4.55, 'Marina Lighthouse']]
 
 /** Smooth path through the keys, at any t. */
@@ -41,7 +41,7 @@ void main(){
   vec3 q = d - uSun; q.y *= 1.12; float r = length(q) / .0082, disc = 1. - smoothstep(.94, 1.06, r);
   float limb = .45 + .55 * sqrt(max(0., 1. - r * r)); float over = smoothstep(-.0015, .0015, d.y);
   float g = acos(clamp(mu, -1., 1.));
-  col += uSunCol * over * (disc * limb * 5. + .2 * exp(-g * 40.) + .03 * exp(-g * 10.));
+  col += uSunCol * over * (disc * limb * 5. + .45 * exp(-g * 38.) + .06 * exp(-g * 9.));
   // High thin cloud, lit from below before the sun is up
   if (d.y > .015) { vec2 p = d.xz / (d.y + .11); vec2 w = vec2(uTime * .0011, uTime * .0004);
     float n = texture2D(uNoise, p * vec2(.09, .045) + w).r * .6 + texture2D(uNoise, p * vec2(.31, .13) + w * 1.7).r * .3 + texture2D(uNoise, p * vec2(1.1, .5) + w * 2.).r * .14;
@@ -55,10 +55,10 @@ void main(){
 
 export async function buildFlight(canvas, { sites, calm, onFind, onMove }) {
   const r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
-  r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false
+  r.toneMapping = THREE.AgXToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, 2, 60000), sky = skyPicture(), grain = noise()
   const U = Object.fromEntries(Object.entries({ uSky: sky.map, uNoise: grain, uSun: new THREE.Vector3(0, 1, 0), uSunCol: new THREE.Vector3(), uAmb: new THREE.Vector3(), uCloud: new THREE.Vector3(), uGlow: 1, uLit: 1, uTop: 1, uTime: 0, uHaze: 1 / 3400, uRise: calm ? 2 : 0, uClock: START }).map(([k, value]) => [k, { value }]))
-  const { city, traffic, roads, dispose } = await buildChennai(U); scene.add(city, traffic.mesh)
+  const { city, traffic, roads, dispose } = await buildChennai(U, route); scene.add(city, traffic.mesh)
 
   const dome = new THREE.Mesh(new THREE.SphereGeometry(30000, 32, 24), new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, depthTest: false, depthWrite: false, vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: SKY }))
   dome.renderOrder = -20; dome.frustumCulled = false; scene.add(dome)
@@ -74,9 +74,9 @@ export async function buildFlight(canvas, { sites, calm, onFind, onMove }) {
     const glow = ambient(s); sky.draw(r, s, dark, glow)
     const direct = sunlight(s), amb = glow.map((v, i) => v + [.004, .0046, .0072][i]); U.uSun.value.copy(s); U.uSunCol.value.fromArray(direct); U.uAmb.value.fromArray(amb); U.uCloud.value.fromArray(sunlight(s, 9000)); U.uClock.value = minute
     sun.color.setRGB(...direct.map(v => v / 20)); sun.intensity = 20 * Math.min(1, Math.max(0, (s.y + .004) / .02)); sun.visible = direct[0] > .02
-    air.color.setRGB(...amb); air.groundColor.setRGB(...amb.map((v, i) => v * .3 + direct[i] * Math.max(0, s.y) * .05)); air.intensity = Math.PI * 1.15
+    air.color.setRGB(...amb); air.groundColor.setRGB(...amb.map((v, i) => v * .3 + direct[i] * Math.max(0, s.y) * .05)); air.intensity = Math.PI * 1.35
     // Eyes adapt: the darker it is, the more the picture is lifted
-    const bright = amb[1] * .8 + direct[1] * (.012 + Math.max(0, s.y) * .22), ex = .225 / (bright + .012) ** .86 * (1 + 1.5 * Math.min(1, Math.max(0, s.y * 1.8 - .1)))
+    const bright = amb[1] * .8 + direct[1] * (.012 + Math.max(0, s.y) * .22), ex = .26 / (bright + .012) ** .86 * (1 + 1.5 * Math.min(1, Math.max(0, s.y * 1.8 - .1)))
     r.toneMappingExposure = ex; U.uGlow.value = 1 / ex; U.uLit.value = Math.min(1, Math.max(0, (.012 - s.y) / .06)); U.uTop.value = dark; stale = true
   }
 
@@ -107,7 +107,7 @@ export async function buildFlight(canvas, { sites, calm, onFind, onMove }) {
   // The score tower stands on the pitch at Chepauk: 100 points is 95 metres of light
   const T = [527, -211], score = new THREE.Mesh(new THREE.BoxGeometry(24, 1, 24, 1, 1, 1).translate(0, .5, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uTime: U.uTime, uC: { value: new THREE.Color('#ff5470') }, uH: { value: 1 } },
     vertexShader: 'uniform float uH; varying vec3 vP, vN; void main(){ vP = vec3(position.x, position.y * uH, position.z); vN = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(vP, 1.); }',
-    fragmentShader: 'uniform vec3 uC; uniform float uTime, uH; varying vec3 vP, vN; void main(){ vec2 q = vec2(abs(vN.x) > .5 ? vP.z : vP.x, vP.y); float ed = smoothstep(11.3, 11.9, abs(q.x)), w = fwidth(q.y), fl = smoothstep(.24 + w, .1, abs(fract(q.y / 5.) - .5) * 5.), lit = step(.5, fract(sin(dot(floor(q / vec2(4., 5.)), vec2(12.9, 78.2))) * 437.5)), sweep = exp(-abs(q.y - mod(uTime * 30., uH + 40.)) * .22), top = smoothstep(uH - 1.4, uH - .5, q.y); if (abs(vN.y) > .5) { fl = 0.; lit = 0.; top = .6; } gl_FragColor = vec4(mix(uC * (.55 + lit * .35), vec3(1.), .55 * max(max(ed, top), fl * .5) + sweep * .3), .2 + .22 * lit + .6 * max(max(ed, top), fl * .6) + sweep * .35); }' }))
+    fragmentShader: 'uniform vec3 uC; uniform float uTime, uH; varying vec3 vP, vN; void main(){ vec2 q = vec2(abs(vN.x) > .5 ? vP.z : vP.x, vP.y); float ed = smoothstep(11.3, 11.9, abs(q.x)), w = fwidth(q.y), fl = smoothstep(.24 + w, .1, abs(fract(q.y / 5.) - .5) * 5.), lit = .14 + .1 * sin(floor(q.y / 5.) * 1.7), sweep = exp(-abs(q.y - mod(uTime * 30., uH + 40.)) * .22), top = smoothstep(uH - 1.4, uH - .5, q.y); if (abs(vN.y) > .5) { fl = 0.; lit = 0.; top = .6; } gl_FragColor = vec4(mix(uC * (.55 + lit * .35), vec3(1.), .55 * max(max(ed, top), fl * .5) + sweep * .3), .2 + .22 * lit + .6 * max(max(ed, top), fl * .6) + sweep * .35); }' }))
   score.position.set(T[0], 1, T[1]); score.renderOrder = 6; score.frustumCulled = false; scene.add(score)
   const mark = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), flatMat({})); mark.renderOrder = 7; scene.add(mark)
   const tint = new THREE.Color()
@@ -163,9 +163,9 @@ export async function buildFlight(canvas, { sites, calm, onFind, onMove }) {
       if (shown !== goal) { shown = goal; mark.material.map?.dispose(); const l = label(`${goal} ${lv}`, { size: 72, color: '#fff', plate: 'rgba(5,20,36,.86)' }); mark.material.map = l.map; mark.material.needsUpdate = true; mark.scale.set(9 * l.ratio, 9, 1) }
       mark.position.set(T[0], high + 9, T[1]); mark.quaternion.copy(camera.quaternion)
     }
-    const fi = on(3.6, 4.45, .2); file.visible = fi > 0; file.scale.setScalar(Math.max(.01, fi)); file.position.y = 36 + Math.sin(t) * .5
+    const fi = on(3.6, 4.45, .2); file.visible = fi > 0 && wide; file.scale.setScalar(Math.max(.01, fi)); file.position.y = 36 + Math.sin(t) * .5
     seal += ((sealed ? 1 : 0) - seal) * (1 - Math.exp(-dt * 7)); stamp.material.opacity = seal; stamp.scale.setScalar(1 + (1 - seal) * 3); stamp.rotation.z = -.16 + (1 - seal) * .6; stamp.position.z = 1.2 + (1 - seal) * 14
-    halo.forEach((m, i) => { m.visible = fi > 0 && seal > .01; m.material.opacity = seal * .8; m.position.y = file.position.y - 11 + i * 11 + Math.sin(t * 1.4 + i) * 1.5; m.scale.setScalar((1.6 - seal * .6) * fi) })
+    halo.forEach((m, i) => { m.visible = file.visible && seal > .01; m.material.opacity = seal * .8; m.position.y = file.position.y - 11 + i * 11 + Math.sin(t * 1.4 + i) * 1.5; m.scale.setScalar((1.6 - seal * .6) * fi) })
     for (const m of names) { const far = eye.distanceTo(m.position), h = far * .021; m.quaternion.copy(camera.quaternion); m.scale.set(h * m.userData.ratio, h, 1); v.copy(m.position).project(camera); m.material.opacity = Math.min(1, Math.max(0, (far - 70) / 60)) * Math.min(1, Math.max(0, (900 - far) / 200)) * (v.x < -.1 && wide ? .0 : 1) * (wide ? .92 : 0); m.visible = m.material.opacity > .01 }
     ray.rotation.y = t * .9; ray.visible = U.uLit.value > .01
     if (Math.abs(t - last) > .12) { last = t; const place = PLACES.findLast(a => a[0] <= k)?.[1] ?? PLACES[0][1]; onMove({ x: eye.x, z: eye.z, turn: Math.atan2(look.x - eye.x, -(look.z - eye.z)), place, minute, k }) }

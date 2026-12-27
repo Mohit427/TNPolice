@@ -1,6 +1,6 @@
-"""Turns OpenStreetMap data into the small map the front page flies over (frontend/src/assets/chennai.json).
+"""Turns OpenStreetMap data into the small map the front page flies over (map.json and shade.jpg in frontend/src/assets/chennai).
 
-First run fetch.py, which saves the raw layers here, then this file. Neither is needed to run the app.
+First run fetch.py and photos.py, which save the raw layers here, then this file. Neither is needed to run the app.
 Needs: pip install pyarrow shapely numpy
 """
 import json
@@ -33,10 +33,14 @@ q=lambda g:[int(round(v*5)) for p in g for v in p]   # 0.2 m units
 def ring(r,tol):
     c=list(r.simplify(tol).coords)[:-1]
     return c
-B=[(x,proj(shapely.from_wkb(x['geometry']))) for x in rd('building') if osm(x)]
+B=[(x,proj(shapely.from_wkb(x['geometry']))) for x in rd('building')]
+B.sort(key=lambda b:not osm(b[0]))  # mapped outlines first; outlines traced from satellite photos only fill the gaps
 LMK={'Ripon Building - Greater Chennai Corporation':1,'Life Insurance Corporation':2,'MA Chidambaram Stadium':3,'Commissioner of Police HQ':4,'Chennai Lighthouse':5}
 cen=affinity.translate(affinity.rotate(box(-60,-14,60,14),-9),112,-2386)
-out=[];info=[];tagged=0
+WID={'motorway':11,'trunk':11,'primary':10.5,'secondary':9,'tertiary':8,'residential':5.5,'unclassified':5.5,'living_street':4.5,'service':4,'pedestrian':5}
+MAPPED=STRtree([g for x,g in B if osm(x)]); mapped=[g for x,g in B if osm(x)]
+wide=STRtree([g.buffer(WID[x['class']]/2-1) for x,g in seg if x['class'] in WID]); wides=[g.buffer(WID[x['class']]/2-1) for x,g in seg if x['class'] in WID]
+out=[];info=[];tagged=0;filled=0
 for x,g in B:
     if g.geom_type=='MultiPolygon': gs=list(g.geoms)
     else: gs=[g]
@@ -44,6 +48,11 @@ for x,g in B:
         a=g.area; d=R.distance(g)
         if a<14 or not (d<430 or (a>500 and d<900)): continue
         if g.intersects(cen) and a<2000: continue
+        if not osm(x):
+            if d>420 or a<22: continue
+            if sum(g.intersection(mapped[i]).area for i in MAPPED.query(g,'intersects'))>.08*a: continue
+            if len(wide.query(g,'intersects')): continue
+            filled+=1
         if x['class'] in('roof','shelter','carport','canopy'): h=5;st=3
         else: st=0
         n=nm(x) or ''; L=LMK.get(n,0); r=random.Random(x['id'])
@@ -63,10 +72,9 @@ for x,g in B:
         if len(ex)<3: continue
         ho=[ring(i,.8) for i in g.interiors if Polygon(i).area>50]
         out.append([round(h*10),st,L]+[q(ex)]+[q(i) for i in ho]); info.append(g)
-print('buildings',len(out),'tagged heights',tagged)
+print('buildings',len(out),'filled in',filled,'tagged heights',tagged)
 W=box(-3200,-4200,3500,5200)
 roads=[]
-WID={'motorway':11,'trunk':11,'primary':10.5,'secondary':9,'tertiary':8,'residential':5.5,'unclassified':5.5,'living_street':4.5,'service':4,'pedestrian':5}
 main=[]
 for x,g in seg:
     d=R.distance(g); c=x['class']
@@ -117,17 +125,27 @@ for x,g,w in main:
             while s<l.length:
                 p=l.interpolate(s); s+=11+random.random()*14
                 if ok(p,2.2): trees.append((p.x,p.y,1 if p.x>560 and p.y>-300 and random.random()<.8 else 0))
-for x,p in green:
-    if R.distance(p)>420: continue
-    n=int(min(90,p.area/260)); a=p.bounds
-    for _ in range(n):
-        t=Point(random.uniform(a[0],a[2]),random.uniform(a[1],a[3]))
-        if p.contains(t) and x.get('subtype')!='recreation' and ok(t,2): trees.append((t.x,t.y,0 if random.random()<.8 else 1))
-# scattered garden trees between houses
-for _ in range(9000):
-    s=R.interpolate(random.random()*R.length); t=Point(s.x+random.uniform(-380,380),s.y+random.uniform(-380,380))
-    if any(p.contains(t) for _,p in sand): continue
-    if len(trees)<4200 and ok(t,1.5): trees.append((t.x,t.y,0 if random.random()<.75 else 1))
+# The rest stand where the satellite sees leaves (see photos.py)
+leaf=np.load(HERE/'green.npy'); beach=unary_union([p for _,p in sand])
+for X in np.arange(-1500,1500,8.5):
+    for Z in np.arange(-2900,3000,8.5):
+        t=Point(X+random.uniform(-3,3),Z+random.uniform(-3,3)); v=leaf[int((t.y+5000)//5),int((t.x+4000)//5)]
+        if v<.3 or random.random()>(v-.26)*2.1: continue
+        d=R.distance(t)
+        if d>620 or d>330 and random.random()<.5: continue
+        if ok(t,1.2) and not beach.contains(t): trees.append((t.x,t.y,1 if random.random()<(.3 if t.x>500 else .1) else 0))
 print('trees',len(trees),'mapped',nt)
-D=dict(b=out,r=roads,sea=flat(sea,2),wat=flat(wat,1),sand=flat(sand,2),green=flat(green,1),t=[int(round(v*5)) if i<2 else v for t in trees for i,v in enumerate(t)])
-s=json.dumps(D,separators=(',',':')); (HERE.parents[1]/'frontend/src/assets/chennai.json').write_text(s); print(len(s),'bytes')
+D=dict(b=out,r=roads,sea=flat(sea,2),wat=flat(wat,1),sand=flat(sand,2),t=[int(round(v*5)) if i<2 else v for t in trees for i,v in enumerate(t)])
+s=json.dumps(D,separators=(',',':')); (HERE.parents[1]/'frontend/src/assets/chennai/map.json').write_text(s); print(len(s),'bytes')
+
+# How much open sky each spot on the ground sees, 1.5 m per pixel: dark between houses and under trees
+from PIL import Image, ImageDraw, ImageFilter
+SX,SZ,PX=-1500,-3000,1.5; size=(2000,4000)
+at=lambda c:[((a-SX)/PX,(b-SZ)/PX) for a,b in c]
+low,high,under=(Image.new('L',size) for _ in range(3)); dl,dh,du=map(ImageDraw.Draw,(low,high,under))
+for (h,*_),g in zip(out,info):
+    dl.polygon(at(g.exterior.coords),fill=255); dh.polygon(at(g.exterior.coords),fill=min(255,int(h/10*9)))
+for x,z,_ in trees: a,b=at([(x,z)])[0]; du.ellipse([a-2.4,b-2.4,a+2.4,b+2.4],fill=255)
+f=lambda i,r:np.asarray(i.filter(ImageFilter.GaussianBlur(r)),'float32')/255
+sky=(1-.5*f(low,1.6))*(1-.62*f(high,7))*(1-.42*f(under,1.8))
+Image.fromarray((np.clip(sky,0,1)*255).astype('uint8')).save(HERE.parents[1]/'frontend/src/assets/chennai/shade.jpg',quality=80)

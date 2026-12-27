@@ -121,7 +121,7 @@ export default function Landing({ user, onIn }) {
 
       <section className="stop gate" id="gate"><div><h2>The city is yours to patrol.</h2><p>Inside, every website you check becomes a building in this city.</p>{user && <a className="btn torch big" href="#/overview">Open the dashboard<ArrowRight size={18} aria-hidden /></a>}</div>
         {!user && <SignInForm onDone={onIn} />}
-        <footer>Built for the Tamil Nadu Police Hackathon. All complaints, people and web addresses shown here are made up and have nothing to do with the real places in the scene. Buildings and roads: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>; some heights and trees are estimated. The AI model runs on this computer.</footer></section>
+        <footer>Built for the Tamil Nadu Police Hackathon. All complaints, people and web addresses shown here are made up and have nothing to do with the real places in the scene. Satellite picture: Copernicus Sentinel-2. Buildings and roads: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>; building heights, wall colours and most trees are estimated. The AI model runs on this computer.</footer></section>
     </main>
   </div>
 }

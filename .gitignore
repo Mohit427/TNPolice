@@ -9,3 +9,4 @@ node_modules/
 .pytest_cache/
 
 tools/map/*.parquet
+tools/map/green.npy
