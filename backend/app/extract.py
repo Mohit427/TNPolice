@@ -203,6 +203,9 @@ def by_ai(raw: str, found: list[Hit]) -> tuple[list[Hit], str | None]:
     text, low = refang(raw), refang(raw).lower()
     hits, seen = [], {(h.type, h.norm) for h in found}
     known_values = {h.norm for h in found}
+    # The complaint form's suspect columns and the reported websites outrank the model's opinion of who owns a detail
+    theirs = {h.norm for h in found if h.field != "narrative"}
+    reported = {h.norm for h in found if h.type == "domain" and h.role == "suspect"}
     for item in out.get("indicators") or []:
         value, typ = str(item.get("value", "")).strip(), item.get("type")
         at = low.find(refang(value).lower()) if len(value) >= 3 else -1
@@ -213,7 +216,7 @@ def by_ai(raw: str, found: list[Hit]) -> tuple[list[Hit], str | None]:
         if parsed:  # a shape the patterns know: only the role can be news
             for p in parsed:
                 for h in found:
-                    if h.norm == p.norm and role == "victim" and h.type in ("phone", "email", "upi", "bank_account", "whatsapp"):
+                    if h.norm == p.norm and role == "victim" and h.norm not in theirs and h.norm.rpartition("@")[2] not in reported and h.type in ("phone", "email", "upi", "bank_account", "whatsapp"):
                         h.role = "victim"
             continue
         norm = re.sub(r"\s+", " ", value.lower().lstrip("@"))
@@ -230,7 +233,7 @@ def merge(hits: list[Hit]) -> list[Hit]:
     for h in hits:
         k = (h.type, h.norm)
         if k not in best or h.confidence > best[k].confidence:
-            if k in best and best[k].role == "victim":
+            if k in best and best[k].role == "victim" and h.field == "narrative":
                 h.role = "victim"
             best[k] = h
     return list(best.values())

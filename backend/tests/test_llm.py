@@ -30,3 +30,12 @@ def test_ai_is_shown_the_categories(monkeypatch):
     menu = classify._menu("website_types")
     assert "Gambling/betting-related website" in menu
     assert menu.index("Fake loan website") < menu.index("- Fake website")
+
+
+def test_ai_cannot_hide_a_suspects_details(monkeypatch):
+    values = ["royal365.pay@ybl", "help@cheap-tickets.test", "ravi@gmail.com"]
+    monkeypatch.setattr(llm, "ask_json", lambda *a, **k: {"summary": "Paid royal365.pay@ybl", "indicators": [{"type": "upi", "value": v, "belongs_to": "victim"} for v in values]})
+    hits, summary = extract.extract("Son paid royal365.pay@ybl on cheap-tickets.test. Mail help@cheap-tickets.test bounced. Sent from ravi@gmail.com", {"Suspect UPI/Account": "royal365.pay@ybl"})
+    roles = {h.norm: h.role for h in hits}
+    assert roles["royal365.pay@ybl"] == roles["help@cheap-tickets.test"] == "suspect" and roles["ravi@gmail.com"] == "victim"
+    assert "royal365.pay@ybl" in summary
