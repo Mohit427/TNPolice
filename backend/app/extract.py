@@ -26,6 +26,9 @@ VICTIM = re.compile(r"\b(?:my|mine|our|complainant'?s?|victim'?s?|i am|contact m
 FROM_MY = re.compile(r"\b(?:from|debited from) my [^.;]{0,40}$", re.I)
 
 
+NARRATIVE = "Crime Additional Information"  # the complaint form's free-text column
+
+
 @dataclass
 class Hit:
     type: str
@@ -35,7 +38,7 @@ class Hit:
     context: str
     method: str = "pattern"
     role: str = "suspect"
-    field: str = "Crime Additional Information"
+    field: str = NARRATIVE
 
 
 URL = re.compile(r"\bhttps?://[^\s<>\"'\)\]\}|]+|\bwww\.[^\s<>\"'\)\]\}|,;]+", re.I)
@@ -204,7 +207,7 @@ def by_ai(raw: str, found: list[Hit]) -> tuple[list[Hit], str | None]:
     hits, seen = [], {(h.type, h.norm) for h in found}
     known_values = {h.norm for h in found}
     # The complaint form's suspect columns and the reported websites outrank the model's opinion of who owns a detail
-    theirs = {h.norm for h in found if h.field != "narrative"}
+    theirs = {h.norm for h in found if h.field != NARRATIVE}
     reported = {h.norm for h in found if h.type == "domain" and h.role == "suspect"}
     for item in out.get("indicators") or []:
         value, typ = str(item.get("value", "")).strip(), item.get("type")
@@ -233,7 +236,7 @@ def merge(hits: list[Hit]) -> list[Hit]:
     for h in hits:
         k = (h.type, h.norm)
         if k not in best or h.confidence > best[k].confidence:
-            if k in best and best[k].role == "victim" and h.field == "narrative":
+            if k in best and best[k].role == "victim" and h.field == NARRATIVE:
                 h.role = "victim"
             best[k] = h
     return list(best.values())
