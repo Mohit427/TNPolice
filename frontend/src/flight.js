@@ -6,23 +6,26 @@ import { AIR, ambient, skyPicture, sunAt, sunlight } from './sky'
 
 // The flight: when (in sections of the page), where the camera is, and what it looks at
 const PATH = [
-  [0, [-560, 62, -2170], [60, 20, -2330]],
-  [.3, [-250, 46, -2235], [330, 12, -2230]],
-  [.55, [40, 52, -2180], [200, 12, -1800]],
-  [.8, [150, 56, -1760], [90, 10, -1300]],
+  [0, [-404, 34, -2178], [-300, 24, -2306]],
+  [.28, [-190, 40, -2235], [60, 18, -2375]],
+  [.52, [20, 34, -2292], [116, 19, -2386]],
+  [.8, [165, 60, -1860], [60, 10, -1380]],
   [1, [95, 52, -1400], [-300, 14, -860]],
-  [1.45, [-250, 60, -905], [-720, 26, -500]],
-  [2, [-660, 62, -600], [-925, 24, -340]],
-  [2.3, [-775, 82, -285], [-900, 24, -345]],
-  [2.6, [-500, 88, -330], [0, 16, -480]],
-  [3, [235, 78, -440], [527, 26, -211]],
+  [1.35, [-330, 58, -850], [-840, 28, -400]],
+  [1.6, [-640, 50, -500], [-906, 30, -350]],
+  [2, [-776, 46, -196], [-906, 31, -350]],
+  [2.3, [-600, 84, -190], [-300, 40, -260]],
+  [2.6, [60, 92, -400], [470, 18, -230]],
+  [3, [338, 70, -372], [527, 34, -211]],
   [3.35, [800, 60, -390], [890, 14, 60]],
-  [3.65, [905, 46, 420], [760, 14, 1050]],
-  [4, [662, 36, 1950], [482, 14, 2098]],
-  [4.5, [566, 62, 2150], [590, 30, 2360]],
+  [3.6, [748, 44, 1660], [500, 12, 2080]],
+  [4, [598, 27, 2020], [478, 13, 2098]],
+  [4.5, [640, 48, 2215], [545, 26, 2352]],
   [5, [420, 43, 2293], [604, 37, 2368]],
 ]
-const START = 375, END = 408 // 6:15 to 6:48 AM: the sun comes up on the way
+const START = 381, END = 505 // 6:21 to 8:25 AM: the sun comes up on the way
+// Each landmark puts itself together over this stretch of the flight. The first one starts when the page opens.
+const BUILD = [null, [.02, .5], [1.2, 1.85], [2.2, 2.85], [3.42, 3.92], [4.1, 4.8]]
 export const PLACES = [[0, 'Ripon Building'], [.28, 'Chennai Central'], [.62, 'Cooum River'], [.95, 'Periyar Bridge'], [1.25, 'Anna Salai'], [1.8, 'LIC Building'], [2.5, 'Wallajah Road'], [2.85, 'Chepauk Stadium'], [3.35, 'Kamarajar Salai'], [3.85, 'Police headquarters'], [4.55, 'Marina Lighthouse']]
 
 /** Smooth path through the keys, at any t. */
@@ -58,7 +61,7 @@ export async function buildFlight(canvas, { sites, calm, onFind, onMove }) {
   r.toneMapping = THREE.AgXToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, 2, 60000), sky = skyPicture(), grain = noise()
   const U = Object.fromEntries(Object.entries({ uSky: sky.map, uNoise: grain, uSun: new THREE.Vector3(0, 1, 0), uSunCol: new THREE.Vector3(), uAmb: new THREE.Vector3(), uCloud: new THREE.Vector3(), uGlow: 1, uLit: 1, uTop: 1, uTime: 0, uHaze: 1 / 3400, uRise: calm ? 2 : 0, uClock: START }).map(([k, value]) => [k, { value }]))
-  const { city, traffic, roads, dispose } = await buildChennai(U, route); scene.add(city, traffic.mesh)
+  const { city, marks, traffic, roads, dispose } = await buildChennai(U, route); scene.add(city, traffic.mesh)
 
   const dome = new THREE.Mesh(new THREE.SphereGeometry(30000, 32, 24), new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, depthTest: false, depthWrite: false, vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: SKY }))
   dome.renderOrder = -20; dome.frustumCulled = false; scene.add(dome)
@@ -104,14 +107,11 @@ export async function buildFlight(canvas, { sites, calm, onFind, onMove }) {
   homes.forEach((h, i) => { const mid = h.clone().lerp(hub, .5); mid.y = 105 + i % 5 * 9; const g = new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(h, mid, hub), 28, .42, 5); g.setAttribute('aS', new THREE.Float32BufferAttribute(new Array(g.attributes.position.count).fill(i * .618 % 1), 1)); const m = new THREE.Mesh(g, bowMat); scene.add(m); bow.push(m) })
   const board = card(46, 30); board.position.copy(hub); board.lookAt(95, 52, -1400)
 
-  // The score tower stands on the pitch at Chepauk: 100 points is 95 metres of light
-  const T = [527, -211], score = new THREE.Mesh(new THREE.BoxGeometry(24, 1, 24, 1, 1, 1).translate(0, .5, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uTime: U.uTime, uC: { value: new THREE.Color('#ff5470') }, uH: { value: 1 } },
-    vertexShader: 'uniform float uH; varying vec3 vP, vN; void main(){ vP = vec3(position.x, position.y * uH, position.z); vN = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(vP, 1.); }',
-    fragmentShader: 'uniform vec3 uC; uniform float uTime, uH; varying vec3 vP, vN; void main(){ vec2 q = vec2(abs(vN.x) > .5 ? vP.z : vP.x, vP.y); float ed = smoothstep(11.3, 11.9, abs(q.x)), w = fwidth(q.y), fl = smoothstep(.24 + w, .1, abs(fract(q.y / 5.) - .5) * 5.), lit = .14 + .1 * sin(floor(q.y / 5.) * 1.7), sweep = exp(-abs(q.y - mod(uTime * 30., uH + 40.)) * .22), top = smoothstep(uH - 1.4, uH - .5, q.y); if (abs(vN.y) > .5) { fl = 0.; lit = 0.; top = .6; } gl_FragColor = vec4(mix(uC * (.55 + lit * .35), vec3(1.), .55 * max(max(ed, top), fl * .5) + sweep * .3), .2 + .22 * lit + .6 * max(max(ed, top), fl * .6) + sweep * .35); }' }))
-  score.position.set(T[0], 1, T[1]); score.renderOrder = 6; score.frustumCulled = false; scene.add(score)
+  // The score tower stands on the pitch at Chepauk: 100 points is 95 metres of glass
+  const T = [527, -211]
   const mark = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), flatMat({})); mark.renderOrder = 7; scene.add(mark)
-  const tint = new THREE.Color()
-  let goal = 81, high = 1, shown = -1
+  const tint = new THREE.Color(), tone = new THREE.Color('#ff5470')
+  let goal = 81, high = 0, shown = -1
   const levels = [[90, 'Critical'], [60, 'High'], [30, 'Medium'], [0, 'Low']], level = n => levels.find(l => n >= l[0])[1]
 
   // You make the call: the case file waits outside headquarters and is stamped when you confirm
@@ -138,45 +138,48 @@ export async function buildFlight(canvas, { sites, calm, onFind, onMove }) {
     if (!calm) { eye.y += Math.sin(t * .5) * .5 + mouse.y * 2; look.x += mouse.x * 2 }
     camera.position.copy(eye); camera.lookAt(look); camera.updateMatrixWorld(); dome.position.copy(eye)
     if (!calm) traffic.move(dt)
+    BUILD.forEach((b, i) => marks.set(i, calm ? 2 : b ? Math.min(1.05, Math.max(0, (k - b[0]) / (b[1] - b[0]) * 1.05)) : Math.min(1.05, T0 / 7))); marks.move(t)
     // Sunlight and shadows follow the camera
     w.copy(look).sub(eye).setY(0).normalize(); w.multiplyScalar(300).add(eye).setY(0)
     if (stale || w.distanceTo(spot) > 12 || (sun.visible && ++count % 3 === 0 && !calm)) { if (w.distanceTo(spot) > 12) spot.copy(w); sun.target.position.copy(spot); sun.position.copy(spot).addScaledVector(U.uSun.value, 1900); sun.target.updateMatrixWorld(); r.shadowMap.needsUpdate = sun.visible; stale = false }
 
     caster.setFromCamera(mouse, camera); torch.position.copy(eye); torch.position.y -= 1; torch.target.position.copy(eye).addScaledVector(caster.ray.direction, 100)
-    torch.intensity = U.uGlow.value * 5.5 * (.12 + .88 * U.uLit.value) * (k > 3.6 ? 0 : 1)
+    torch.intensity = U.uGlow.value * 5.5 * (.12 + .88 * U.uLit.value) * (k > 1.4 ? 0 : 1)
+    // Signs and place names behind the text step back while there is text to read
+    const read = Math.max(0, 1 - Math.abs(k - Math.round(k)) / .16), clear = (x, y) => 1 - .9 * read * (Math.abs(x) < .64 && Math.abs(y) < .75 ? 1 : 0)
     for (const n of signs) {
       n.sign.quaternion.copy(camera.quaternion); n.sign.getWorldPosition(v); const far = eye.distanceTo(v); v.project(camera)
       const off = Math.hypot((v.x - mouse.x) * camera.aspect, v.y - mouse.y), near = v.z < 1 && far < 520
       n.light += ((near ? Math.max(0, 1 - off / .34) : 0) - n.light) * (1 - Math.exp(-dt * 10))
       if (n.tell && n.at < 0 && held && off < .13 && near && k < 2.6) { n.at = t; n.sign.material.map = n.hit.map; n.size(n.hit, 8.4); n.line.material.color.set('#ff3d66'); onFind(n.name) }
-      // Signs keep a readable size, make way for the text on the left, and fade as the camera passes
+      // Signs keep a readable size, make way for the text, and fade as the camera passes
       const grow = Math.min(3.2, Math.max(1, far / 130)); if (n.at < 0) n.size({ ratio: n.sign.material.map.image.width / n.sign.material.map.image.height }, 3.2 * grow); else n.size(n.hit, 5.2 * grow)
-      const o = near ? Math.min(1, Math.max(0, (far - 45) / 40)) * Math.min(1, (520 - far) / 120) * (v.x < .02 && wide ? .1 : !wide && (k > .3 || v.y < .1) ? .12 : 1) * (k > 2.7 ? 0 : 1) : 0
+      const o = near ? Math.min(1, Math.max(0, (far - 45) / 40)) * Math.min(1, (520 - far) / 120) * (wide ? clear(v.x, v.y) : k > .3 || v.y < .1 ? .12 : 1) * (k > 2.7 ? 0 : 1) : 0
       n.g.visible = o > .01; n.sign.material.opacity = o * (n.at >= 0 ? 1 : .72 + n.light * .28); n.line.material.opacity = o * .5
       const a = n.at < 0 ? 0 : Math.min(1, (t - n.at) / 1.1); n.beam.material.opacity = a ? o * (.12 + .5 * (1 - a)) : 0; n.beam.scale.set(1 + (1 - a), Math.max(.01, a), 1 + (1 - a)); n.wave.scale.setScalar(1 + a * 120); n.wave.material.opacity = a && a < 1 ? (1 - a) * .9 : 0
     }
     const on = (a, b, f = .3) => Math.min(1, Math.max(0, Math.min((k - a) / f, (b - k) / f)))
-    const re = on(.55, 1.4); bowMat.uniforms.uOn.value = re * (.55 + .45 * U.uLit.value); bow.forEach(m => { m.visible = re > 0 }); board.visible = re > 0 && wide; board.scale.setScalar(Math.max(.01, re)); board.position.y = hub.y + Math.sin(t * .8)
-    const sc = on(2.5, 3.6, .25); score.visible = mark.visible = sc > 0
+    const re = on(.55, 1.4); bowMat.uniforms.uOn.value = re * (.55 + .45 * U.uLit.value); bow.forEach(m => { m.visible = re > 0 }); board.visible = re > 0 && wide && read < .5; board.scale.setScalar(Math.max(.01, re)); board.position.y = hub.y + Math.sin(t * .8)
+    const sc = on(2.5, 3.6, .25); mark.visible = sc > 0
+    marks.set(6, sc ? high : 0)
     if (sc) {
-      high += (goal * .95 * sc - high) * (1 - Math.exp(-dt * 5)); const lv = level(goal), c = score.material.uniforms; c.uH.value = Math.max(1, high); c.uC.value.lerp(tint.set(LIGHT[lv]), .1)
+      high += (Math.max(1, Math.round(goal / 5)) * .1 - high) * (1 - Math.exp(-dt * 5)); const lv = level(goal); marks.tone(tone.lerp(tint.set(LIGHT[lv]), .1))
       if (shown !== goal) { shown = goal; mark.material.map?.dispose(); const l = label(`${goal} ${lv}`, { size: 72, color: '#fff', plate: 'rgba(5,20,36,.86)' }); mark.material.map = l.map; mark.material.needsUpdate = true; mark.scale.set(9 * l.ratio, 9, 1) }
-      mark.position.set(T[0], high + 9, T[1]); mark.quaternion.copy(camera.quaternion)
+      mark.position.set(T[0], high * 47.5 + 14, T[1]); mark.quaternion.copy(camera.quaternion)
     }
-    const fi = on(3.6, 4.45, .2); file.visible = fi > 0 && wide; file.scale.setScalar(Math.max(.01, fi)); file.position.y = 36 + Math.sin(t) * .5
+    const fi = on(3.6, 4.45, .2); file.visible = fi > 0 && wide && (read < .5 || seal > .01); file.scale.setScalar(Math.max(.01, fi)); file.position.y = 36 + Math.sin(t) * .5
     seal += ((sealed ? 1 : 0) - seal) * (1 - Math.exp(-dt * 7)); stamp.material.opacity = seal; stamp.scale.setScalar(1 + (1 - seal) * 3); stamp.rotation.z = -.16 + (1 - seal) * .6; stamp.position.z = 1.2 + (1 - seal) * 14
     halo.forEach((m, i) => { m.visible = file.visible && seal > .01; m.material.opacity = seal * .8; m.position.y = file.position.y - 11 + i * 11 + Math.sin(t * 1.4 + i) * 1.5; m.scale.setScalar((1.6 - seal * .6) * fi) })
-    for (const m of names) { const far = eye.distanceTo(m.position), h = far * .021; m.quaternion.copy(camera.quaternion); m.scale.set(h * m.userData.ratio, h, 1); v.copy(m.position).project(camera); m.material.opacity = Math.min(1, Math.max(0, (far - 70) / 60)) * Math.min(1, Math.max(0, (900 - far) / 200)) * (v.x < -.1 && wide ? .0 : 1) * (wide ? .92 : 0); m.visible = m.material.opacity > .01 }
+    for (const m of names) { const far = eye.distanceTo(m.position), h = far * .021; m.quaternion.copy(camera.quaternion); m.scale.set(h * m.userData.ratio, h, 1); v.copy(m.position).project(camera); m.material.opacity = Math.min(1, Math.max(0, (far - 70) / 60)) * Math.min(1, Math.max(0, (900 - far) / 200)) * clear(v.x, v.y) * (wide ? .92 : 0); m.visible = m.material.opacity > .01 }
     ray.rotation.y = t * .9; ray.visible = U.uLit.value > .01
     if (Math.abs(t - last) > .12) { last = t; const place = PLACES.findLast(a => a[0] <= k)?.[1] ?? PLACES[0][1]; onMove({ x: eye.x, z: eye.z, turn: Math.atan2(look.x - eye.x, -(look.z - eye.z)), place, minute, k }) }
   }
 
   // Draw loop: sharp when there is time for it, coarser when the graphics chip falls behind
-  // Leaves room for the text: the view sits right of centre, and moves to the middle beside the sign-in form
-  let shift = -1
-  const frameUp = k => { const a = canvas.clientWidth, b = canvas.clientHeight, s = a > b && a > 900 ? Math.min(1, Math.max(0, (k - 4.2) / .7)) : 0; if (Math.abs(s - shift) < .001 || !a) return; shift = s; a > b && a > 900 ? camera.setViewOffset(a, b, -a * (.15 - .165 * s), 0, a, b) : camera.setViewOffset(a, b, 0, b * .13, a, b) }
+  let shift = false
+  const frameUp = () => { const a = canvas.clientWidth, b = canvas.clientHeight; if (shift || !a) return; shift = true; if (a > b) camera.clearViewOffset(); else camera.setViewOffset(a, b, 0, b * .13, a, b) }
   let sharp = Math.min(devicePixelRatio, 1.5), slow = 0, id = 0, then = 0, seen = true, dead = false
-  const fit = () => { const { clientWidth: a, clientHeight: b } = canvas; if (!a || !b) return; r.setPixelRatio(sharp); r.setSize(a, b, false); camera.aspect = a / b; camera.fov = a < b ? 64 : 50; shift = -1 }
+  const fit = () => { const { clientWidth: a, clientHeight: b } = canvas; if (!a || !b) return; r.setPixelRatio(sharp); r.setSize(a, b, false); camera.aspect = a / b; camera.fov = a < b ? 64 : 50; shift = false }
   const ro = new ResizeObserver(fit); ro.observe(canvas); fit()
   const tick = now => {
     id = 0; if (dead || !seen || document.hidden) { then = 0; return }

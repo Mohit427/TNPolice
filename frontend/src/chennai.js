@@ -4,6 +4,7 @@ import mapUrl from './assets/chennai/map.json?url'
 import shadeUrl from './assets/chennai/shade.jpg'
 import surfaceUrl from './assets/chennai/surfaces.jpg'
 import treeUrl from './assets/chennai/trees.webp'
+import { buildLandmarks } from './landmarks'
 import { AIR } from './sky'
 
 /* Central Chennai from OpenStreetMap: building outlines, roads, water, sand, parks and trees.
@@ -65,8 +66,8 @@ function painted(U, { head = '', vert = '', begin = '', paint, attrs = '', ...op
         float h1(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
         float bx(vec2 f, vec4 r, vec2 w){ vec2 a = smoothstep(r.xy - w, r.xy + w, f) * (1. - smoothstep(r.zw - w, r.zw + w, f)); return a.x * a.y; }
         ${attrs.replace(/attribute[^;]+;/g, '')}\n${head}`)
-      .replace('#include <color_fragment>', `vec3 col = diffuseColor.rgb, em = vec3(0.); vec3 V = normalize(vW - cameraPosition);\n${paint}\ndiffuseColor.rgb = col;`)
-      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);') // the ground faces up whichever way its triangles turn
+      .replace('#include <color_fragment>', `vec3 col = diffuseColor.rgb, em = vec3(0.); float relief = 0.; vec3 V = normalize(vW - cameraPosition);\n${paint}\ndiffuseColor.rgb = col;`)
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);\n{ vec3 px = dFdx(vW), py = dFdy(vW), n0 = normalize(vG), r1 = cross(py, n0), r2 = cross(n0, px); float dt = dot(px, r1); vec3 up = sign(dt) * (dFdx(relief) * r1 + dFdy(relief) * r2); if (abs(dt) > 1e-9) normal = normalize(mat3(viewMatrix) * normalize(abs(dt) * n0 * (dot(n0, V) > 0. ? -1. : 1.) - up * smoothstep(420., 40., distance(vW, cameraPosition)))); }') // the ground faces up whichever way its triangles turn
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = em;')
       .replace('#include <opaque_fragment>', 'outgoingLight = haze(outgoingLight, vW);\n#include <opaque_fragment>')
   }
@@ -81,7 +82,7 @@ const RISE = 'transformed.y *= smoothstep(0., 1., uRise * 1.6 - distance(positio
    Above 9 is a roof: 10 concrete, 11 clay tile, 12 metal sheet, 13 slate caps */
 const WALLS = `
   float k = floor(vI.z + .5), seed = floor(vI.x * 4096. + .5) / 4096., H = floor(vI.y * 20. + .5) / 20., L = floor(vI.w * 20. + .5) / 20., grime = texture2D(uNoise, (vP + seed * 91.) / vec2(11., 17.)).r, streak = texture2D(uNoise, vec2(vP.x / 5. + seed * 7., vP.y / 60.)).r, grit = texture2D(uNoise, vP * .7).a;
-  col = mix(vec3(dot(vC, vec3(.3, .55, .15))), vC, k < 3.5 ? .72 : 1.);
+  col = mix(vec3(dot(vC, vec3(.3, .55, .15))), vC, k < 3.5 ? .5 : 1.);
   if (k < 7.5) {
     float tall = step(3.5, k) * step(k, 5.5), fl = max(1., floor(H / (tall > .5 ? 4.8 : 3.4) + .2)), fh = H / fl, want = k < .5 ? 3.1 : k < 1.5 ? 2.5 : k > 5.5 ? 2.1 : 4.3;
     float n = max(1., floor(L / want + .35)); vec2 c = vP / vec2(L / n, fh), id = floor(c), f = fract(c), w = fwidth(c) * .75, sz = vec2(L / n, fh);
@@ -93,6 +94,7 @@ const WALLS = `
     // Photographed plaster, concrete or brick, with mould and rain streaks where Chennai's walls get them
     vec2 q0 = vP + seed * 41.; float skin = k > 3.5 && k < 4.5 ? 3. : k > 5.5 ? 2. : seed < .5 ? 0. : seed < .8 ? 1. : 2.;
     col *= mix(vec3(1.), surf(skin, q0 / (skin > 2.5 ? 1.1 : skin > .5 ? 4.6 : 3.1)), k > 4.5 && k < 5.5 ? .4 : .85);
+    relief = dot(surf(skin, q0 / (skin > 2.5 ? 1.1 : skin > .5 ? 4.6 : 3.1)), vec3(.01)) * near;
     float dirt = clamp(smoothstep(.4, .9, streak + up * .3) * .55 + smoothstep(.5, .95, grime) * .45 + smoothstep(2.2, 0., vP.y) * .4, 0., 1.) * (k > 4.5 && k < 5.5 ? .35 : 1.);
     col = mix(col, col * surf(1., q0 / vec2(6.5, 9.)) * vec3(.5, .49, .45), dirt * .85);
     float shut = mix(open(vW.xz + vG.xz * 2.2), 1., 1. - exp(-vP.y / (5. + H * .35))); col *= shut;
@@ -122,7 +124,7 @@ const WALLS = `
       float s = h1(vec2(id.x, seed * 31.)); win = 0.; hole = 0.; frame = 0.; shade = 0.; ledge = 0.; band = 0.;
       float sh = bx(f, vec4(.05, .02, .95, .66), w), sg = bx(f, vec4(.02, .7, .98, .95), w); vec3 tone = .5 + .5 * cos(6.28 * (s + vec3(0., .33, .62)));
       col = mix(col, mix(vec3(.24, .25, .26), tone * .4, .3) * (.8 + .2 * sin(vP.y * 40.) * near), sh); col = mix(col, tone * .6 + .08, sg);
-      em += tone * vec3(1.1, .9, .7) * sg * uLit * step(.45, s) * .75 + vec3(1., .72, .4) * sh * uLit * step(.72, s) * .7; }
+      tone = mix(vec3(dot(tone, vec3(.33))), tone, .4); em += tone * vec3(1.1, .9, .7) * sg * uLit * step(.6, s) * .3 + vec3(1., .72, .4) * sh * uLit * step(.8, s) * .25; }
     win *= blank; hole *= blank; frame *= blank; ledge *= mix(1., blank, step(.1, shade + frame)); shade *= blank;
     vec3 trim = k > 3.5 && k < 4.5 ? vec3(.74, .68, .58) : k > .5 && k < 1.5 ? col * .75 : vec3(.62, .6, .55);
     col = mix(col, trim, clamp(frame, 0., 1.)); col = mix(col, k > 3.5 && k < 4.5 ? trim : min(col * 1.25 + .05, vec3(.86)), clamp(ledge + band * .5, 0., 1.)); col *= 1. - .45 * shade * near;
@@ -214,36 +216,6 @@ class Kit {
     g.setAttribute('position', f(this.p, 3)); g.setAttribute('normal', f(this.n, 3)); g.setAttribute('aP', f(this.u, 2)); g.setAttribute('aC', f(this.c, 3)); g.setAttribute('aI', f(this.i, 4))
     const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; return m
   }
-}
-
-/** Landmarks modelled by hand, standing on their real outlines. */
-function landmarks(k) {
-  const set = c => k.color.set(c), D = Math.PI / 180
-  // Chennai Central: red brick, white trim, one tall clock tower and smaller capped towers
-  { const t = -9 * D, X = 112, Z = -2386, c = Math.cos(t), s = Math.sin(t), at = (a, b) => [X + a * c - b * s, Z + a * s + b * c], red = '#8f2f20'
-    const cap = (a, b, w, h, top) => { const [x, z] = at(a, b); set(red); k.box(x, 0, z, w, h, w, t, 4, 0); set('#d8cdb8'); k.box(x, h, z, w + .8, 1, w + .8, t, 2, 10); set('#5a2a22'); k.drum(x, h + 1, z, w * .62, .1, top, 4, 13, .3, t + Math.PI / 4); return [x, z] }
-    set(red); k.box(X, 0, Z, 112, 14.4, 20, t, 4, 11); for (const a of [-56, -28, 28, 56]) cap(a, 8, 9, 20, 8)
-    const [x, z] = at(-8, 9); cap(-8, 9, 9.5, 34, 11); for (const q of [0, 1, 2, 3]) { const r = t + q * Math.PI / 2; k.clock(x - Math.sin(r) * 4.82, 29.5, z + Math.cos(r) * 4.82, 2.9, r) } }
-  // Ripon Building: white, arcaded, with a clock tower over the entrance
-  { const t = -11 * D, x = -313, z = -2291, white = '#e9e4d8'; set(white); k.box(x, 0, z, 13, 21, 11, t, 5, 10); k.box(x, 21, z, 8.4, 14, 8.4, t, 5, 0); set('#d9d2c2'); k.box(x, 35, z, 9.6, 1, 9.6, t, 2, 10); set(white)
-    for (const q of [0, 1, 2, 3]) { const r = t + q * Math.PI / 2; k.clock(x - Math.sin(r) * 4.3, 31, z + Math.cos(r) * 4.3, 2.4, r) }
-    k.drum(x, 36, z, 3.6, 3.4, 3.4, 8, 5); set('#b9b3a4'); for (const [r1, r2, y, h] of [[3.7, 3.2, 39.4, 1.4], [3.2, 1.8, 40.8, 1.5], [1.8, .1, 42.3, 1.6]]) k.drum(x, y, z, r1, r2, h, 12, 13) }
-  // The lighthouse on the Marina, 46 m, with its lantern room
-  { const x = 534, z = 2356; set('#ffffff'); k.drum(x, 0, z, 6.2, 5.2, 40, 6, 9, .3, .5); set('#d8d2c4'); k.drum(x, 40, z, 6.9, 6.9, 1, 12, 2); k.flat(Array.from({ length: 12 }, (_, i) => [x + Math.cos(i / 6 * Math.PI) * 6.9, z + Math.sin(i / 6 * Math.PI) * 6.9]), [], 41, 10, .2); set('#c43a28'); k.drum(x, 41.2, z, 3.2, 3.2, 1.4, 12, 2); set('#5e6a70'); k.drum(x, 42.6, z, 3, 3, 2.6, 12, 2); set('#a62c1f'); k.drum(x, 45.2, z, 3.6, .2, 2.2, 12, 13) }
-  // Police headquarters on the beach road: portico with columns and a pediment towards the sea
-  { const x = 489, z = 2101; set('#efeae0'); k.box(x, 0, z, 5, 1.2, 34, 0, 2, 10); for (let i = 0; i < 8; i++) k.drum(x + 1.6, 1.2, z - 15 + i * 4.3, .8, .68, 11, 12, 2); k.box(x, 12.2, z, 5.4, 2, 34, 0, 2, 0)
-    const a = [x + 2.7, 14.2, z + 17.4], b = [x + 2.7, 14.2, z - 17.4], c = [x + 2.7, 19.4, z], d = [x - 14, 14.2, z + 17.4], e = [x - 14, 14.2, z - 17.4], f = [x - 14, 19.4, z], I = [.3, 5, 2, 30]
-    k.tri(a, b, c, [1, 0, 0], [0, 0], [35, 0], [17, 5], I); set('#a05a42'); const n = Math.hypot(5.2, 17.4); k.quad(d, a, c, f, [0, 17.4 / n, 5.2 / n], [[0, 0], [17, 0], [17, 18], [0, 18]], [.3, 5, 11, 0]); k.quad(b, e, f, c, [0, 17.4 / n, -5.2 / n], [[0, 0], [17, 0], [17, 18], [0, 18]], [.3, 5, 11, 0]) }
-  // Chepauk stadium: stands around the pitch under white tent roofs
-  { const X = 527, Z = -211, N = 36, P = (i, r) => [X + Math.cos(i / N * 2 * Math.PI) * r, Z + Math.sin(i / N * 2 * Math.PI) * r]
-    for (let i = 0; i < N; i++) {
-      const o1 = P(i, 88), o2 = P(i + 1, 88), i1 = P(i, 62), i2 = P(i + 1, 62), up = 26 / Math.hypot(26, 15), a = (i + .5) / N * 2 * Math.PI, gap = i % 9 === 4
-      set('#cdc7ba'); k.wall(...o2, ...o1, 0, gap ? 8 : 16, 1, .4); set(i % 2 ? '#c9a227' : '#2f6f9c')
-      k.quad([i1[0], 1, i1[1]], [i2[0], 1, i2[1]], [o2[0], gap ? 7 : 16, o2[1]], [o1[0], gap ? 7 : 16, o1[1]], [-Math.cos(a) * .5, up, -Math.sin(a) * .5], [[0, 0], [10, 0], [10, 30], [0, 30]], [.2, 16, 12, 0])
-      if (gap || i % 3 === 1) continue
-      set('#eeeae0'); const t = P(i + .5, 84), q = [P(i - .1, 92), P(i + 1.1, 92), P(i + 1.1, 68), P(i - .1, 68)]
-      q.forEach((p, j) => { const r = q[(j + 1) % 4], A = [p[0], 21, p[1]], B = [r[0], 21, r[1]], C = [t[0], 30, t[1]], e1 = new THREE.Vector3(B[0] - A[0], 0, B[2] - A[2]), e2 = new THREE.Vector3(C[0] - A[0], 9, C[2] - A[2]), nn = e1.cross(e2).normalize(); if (nn.y < 0) nn.negate(); k.tri(A, B, C, nn.toArray(), [0, 0], [9, 0], [4, 9], [.1, 9, 13, 0]) })
-    } }
 }
 
 const ring = q => { const o = []; for (let i = 0; i < q.length; i += 2) o.push([q[i] / 5, q[i + 1] / 5]); return o }
@@ -341,7 +313,8 @@ export async function buildChennai(U, route) {
   const tiles = new Map(), tanks = [], heads = [], tile = (x, z) => { const k = `${Math.floor(x / 420)},${Math.floor(z / 420)}`; if (!tiles.has(k)) tiles.set(k, new Kit()); return tiles.get(k) }
   const total = PLASTER.reduce((a, b) => a + b[1], 0)
   for (const [h10, st, mark, outer, ...inner] of map.b) {
-    if (mark === 3 || mark === 5) continue
+    if (mark) continue
+    { const [x, z] = ring(outer)[0]; if (Math.abs(x - 105) < 78 && z > -2412 && z < -2340) continue } // keeps the station and its forecourt clear
     let H = h10 / 10; if (mark === 2) H = 50
     const o = ring(outer), hs = inner.map(ring), seed = r(), k = tile(...o[0]); let w = r() * total, area = 0; o.forEach((p, i) => { const q = o[(i + 1) % o.length]; area += p[0] * q[1] - q[0] * p[1] }); area = Math.abs(area / 2)
     const paint = mark === 1 || mark === 4 ? '#e9e4d8' : mark === 2 ? '#b9b2a2' : st === 3 ? '#8f949a' : PLASTER.find(p => (w -= p[1]) <= 0)?.[0] ?? '#cfc4ae', kind = mark === 1 || mark === 4 ? 5 : mark === 2 ? 6 : st
@@ -364,7 +337,7 @@ export async function buildChennai(U, route) {
       for (let n = 0; n < (area > 700 ? 4 : area > 180 ? 2 : 1); n++) { const x = cx + (r() - .5) * s * .62, z = cz + (r() - .5) * s * .62; if (inside(x, z)) tanks.push([x, z, H, .7 + r() * .5, r()]) }
     }
   }
-  const lm = new Kit(); landmarks(lm); city.add(lm.mesh(wallMat)); for (const k of tiles.values()) city.add(k.mesh(wallMat))
+  const marks = buildLandmarks(painted, U); city.add(marks.group); for (const k of tiles.values()) city.add(k.mesh(wallMat))
   const top = new Kit(); for (const [x, z, y, t, s, c] of heads) { top.color.set(c); top.box(x, y, z, s, 2.6, s * .8, t, 2, 10, .5) } city.add(top.mesh(wallMat))
   const solid = painted(U, { attrs: 'attribute float aTag; varying float vT;', vert: 'vT = aTag;', begin: 'transformed *= smoothstep(.72, 1., uRise);', paint: 'col = vColor.rgb * (.7 + .5 * texture2D(uNoise, vW.xz * .3 + vW.y * .2).r) * (.86 + .14 * sin(vW.y * 16.));' })
   const tank = join([[new THREE.CylinderGeometry(.92, 1, 1.5, 10).translate(0, 1.25, 0), 0], [new THREE.CylinderGeometry(.35, .92, .3, 10).translate(0, 2.15, 0), 0], [new THREE.BoxGeometry(1.7, .5, 1.7).translate(0, .25, 0), 0]])
@@ -377,7 +350,7 @@ export async function buildChennai(U, route) {
   layer(land, painted(U, { ...flat, paint: N2 + `
     col = sat(vW.xz); float leafy = smoothstep(.004, .03, col.g - col.r);
     vec3 soil = surf(10., t1 / 23.) * mix(vec3(1.), surf(10., t2 / 7.7), .6), grass = surf(11., t2 / 13.) * mix(vec3(1.), surf(11., t1 / 4.3), .5);
-    col *= mix(soil, grass, leafy) * sky; em += uGlow * uLit * vec3(.05, .03, .014) * (.4 + b) * sky;` }), -9)
+    col *= mix(soil, grass, leafy) * sky * 1.25; relief = dot(mix(soil, grass, leafy), vec3(.03)); em += uGlow * uLit * vec3(.05, .03, .014) * (.4 + b) * sky;` }), -9)
   layer(areas(map.sand), painted(U, { ...flat, paint: N2 + 'col = mix(vec3(.4, .31, .2), sat(vW.xz) * 1.4, .8) * mix(vec3(1.), surf(9., t1 / 27.) * .5 + surf(9., t2 / 11.) * .5, .8) * mix(vec3(1.), surf(10., t2 / 61.), .3) * (.9 + .2 * b) * sky;' }), -8)
   const water = (deep, chop) => new THREE.ShaderMaterial({
     ...flat, uniforms: U, vertexShader: 'varying vec3 vW; void main(){ vW = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }',
@@ -429,7 +402,7 @@ export async function buildChennai(U, route) {
   const boats = []; for (let i = 0; i < 46; i++) { const z = 700 + i * 36 + r() * 20; boats.push([shoreX(shore[0], z) - 42 - r() * 26, z, r()]) } for (let i = 0; i < 9; i++) boats.push([1400 + r() * 1500, 900 + r() * 2600, r(), 1])
   const hulls = instances(join([[hull, 0]]), solid, boats, (o, [x, z, c, sea], col) => { o.position.set(x, sea ? -.2 : 0, z); o.rotation.y = sea ? c * 6 : c * .5 - .2; o.scale.setScalar(sea ? 1.7 : 1.1); col.set(['#2f6d9c', '#c9502f', '#e0b43a', '#3d8a6b', '#e4ded0'][Math.floor(c * 5)]) }, 9000); city.add(...hulls)
 
-  return { city, traffic: traffic(U, road, r), roads: road, dispose() { [ground, shade, skins, leaves].forEach(t => t.dispose()); city.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); o.dispose?.() }) } }
+  return { city, marks, traffic: traffic(U, road, r), roads: road, dispose() { [ground, shade, skins, leaves].forEach(t => t.dispose()); city.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); o.dispose?.() }) } }
 }
 function shoreX(line, z) { let best = 900, d = 1e9; for (const p of line) if (p[0] < 1700 && Math.abs(p[1] - z) < d) { d = Math.abs(p[1] - z); best = p[0] } return best }
 

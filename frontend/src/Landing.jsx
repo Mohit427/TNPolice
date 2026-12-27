@@ -98,7 +98,7 @@ export default function Landing({ user, onIn }) {
     addEventListener('scroll', scroll, { passive: true }); addEventListener('resize', scroll); addEventListener('pointermove', point, { passive: true })
     return () => { dead = true; removeEventListener('scroll', scroll); removeEventListener('resize', scroll); removeEventListener('pointermove', point); city.current?.stop(); city.current = null }
   }, [])
-  const go = id => document.getElementById(id).scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' })
+  const go = id => document.getElementById(id).scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' })
   return <div className="landing" ref={page}>
     <canvas ref={canvas} className="world" aria-hidden />
     {spot && plan && !flat && <Guide spot={spot} found={found.length} {...plan} onTime={m => city.current?.time(m)} />}
