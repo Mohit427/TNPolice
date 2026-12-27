@@ -73,10 +73,12 @@ export default function Landing({ user, onIn }) {
   const canvas = useRef(), page = useRef(), city = useRef(null), points = useRef(81)
   const [found, setFound] = useState([])
   const [spot, setSpot] = useState(null), [plan, setPlan] = useState(null)
+  const [away, setAway] = useState(false) // the hint leaves before it would slide under the header
   const [flat, setFlat] = useState(false)
   useEffect(() => {
     let dead = false
     const scroll = () => {
+      setAway(scrollY > 24)
       // Progress runs from section to section, whatever their heights
       const y = scrollY + innerHeight / 2, s = [...page.current.querySelectorAll('.stop')], mid = s.map(e => e.offsetTop + e.offsetHeight / 2)
       let i = mid.findIndex(m => m > y)
@@ -106,7 +108,7 @@ export default function Landing({ user, onIn }) {
       <section className="stop hero"><div><h1>Every scam site has a tell.</h1>
         <p>Cyber Patrol reads the day’s cybercrime complaints, checks every website in them, and gives officers a scored case with the evidence attached.</p>
         <div className="actions"><button className="btn torch big" onClick={() => go('report')}>Fly the beat<ArrowDown size={18} aria-hidden /></button>{user ? <a className="btn ghost big" href="#/overview">Open the dashboard</a> : <button className="btn ghost big" onClick={() => go('gate')}>Go straight in</button>}</div></div>
-        {!flat && <p className="tally" aria-hidden><Flag size={18} />{found.length === SCAMS ? 'City cleared. The agent does this for every complaint.' : found.length ? `${found.length} of ${SCAMS} scam sites caught. Keep flying.` : 'You hold the torch. Catch the scam sites.'}</p>}</section>
+        {!flat && <p className={away ? 'tally away' : 'tally'} aria-hidden><Flag size={18} />{found.length === SCAMS ? 'City cleared. The agent does this for every complaint.' : found.length ? `${found.length} of ${SCAMS} scam sites caught. Keep flying.` : 'You hold the torch. Catch the scam sites.'}</p>}</section>
 
       <section className="stop" id="report"><div><h2>Someone reports a loss</h2><p>The app reads the daily complaint file in English or Tamil and picks out every website, handle and payment ID.</p>
         <blockquote className="glass">A Telegram group <mark>@growfast_vip</mark> promised daily 5% profit. They told me to register on <mark>www.growfast-invest.test</mark> and deposit. I paid Rs 2,50,000 to <mark>ravi.trades77@ybl</mark>. Now withdrawal is blocked.</blockquote></div></section>
