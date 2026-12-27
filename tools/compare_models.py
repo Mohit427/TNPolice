@@ -1,6 +1,7 @@
 """Asks installed Ollama models the same questions the app asks, and compares speed and answers.
 
     python tools/compare_models.py gemma4:e2b qwen3.5:2b     compare models
+    python tools/compare_models.py --sites MODEL             only the 14 website questions
     python tools/compare_models.py --record                  rebuild the questions after changing a prompt
 
 The questions come from the made-up sample complaints and practice websites. The app's own data is not touched.
@@ -55,9 +56,11 @@ def record() -> None:
     print(f"Saved {len(asked)} questions.")
 
 
-def compare(models: list[str]) -> None:
+def compare(models: list[str], sites_only: bool = False) -> None:
     from backend.app import llm
     questions = json.loads(QUESTIONS.read_text(encoding="utf-8"))
+    if sites_only:
+        questions = [q for q in questions if q["name"] in EXPECTED]
     totals = []
     for model in models:
         print(f"\n=== {model} ===", flush=True)
@@ -86,6 +89,6 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["--record"]:
         record()
     elif len(sys.argv) > 1:
-        compare(sys.argv[1:])
+        compare([a for a in sys.argv[1:] if a != "--sites"], "--sites" in sys.argv)
     else:
         print(__doc__)

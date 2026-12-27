@@ -23,3 +23,10 @@ def test_known_identifiers_are_given_with_their_type(monkeypatch):
     monkeypatch.setattr(llm, "ask_json", lambda s, c, schema: seen.update(c=c) or {"summary": "x", "indicators": []})
     extract.extract("I paid ravi.trades77@ybl", {})
     assert "- ravi.trades77@ybl: upi" in seen["c"]
+
+
+def test_ai_is_shown_the_categories(monkeypatch):
+    from backend.app import classify
+    menu = classify._menu("website_types")
+    assert "Gambling/betting-related website" in menu
+    assert menu.index("Fake loan website") < menu.index("- Fake website")

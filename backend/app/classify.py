@@ -60,16 +60,27 @@ def _age(days: int | None) -> str:
     return f"{days} days, newly registered" if days < 180 else f"{days // 30} months" if days < 730 else f"{days // 365} years, long established"
 
 
+GENERIC = ("Phishing website", "Fake website", "Impersonation website", "Other cyber-fraud website", UNSURE, BENIGN)
+
+
+def _menu(kind: str) -> str:
+    """The choices, shown to the model. A schema only limits what it can write; it does not tell it what the options are."""
+    rows = sorted(configdata.categories(kind), key=lambda x: x["name"] in GENERIC)
+    return "\n".join(f"- {x['name']}" + (f" (typical words: {', '.join(x['keywords'][:5])})" if x["keywords"] else "") for x in rows)
+
+
 def by_ai(c: Case, risk: dict, complaint: str) -> dict | None:
     types = [x["name"] for x in configdata.categories("website_types")]
     frauds = [x["name"] for x in configdata.categories("fraud_types")]
-    schema = {"type": "object", "required": ["website_type", "fraud_type", "reason", "quote"], "properties": {
-        "website_type": {"enum": types}, "fraud_type": {"enum": frauds},
-        "reason": {"type": "string"}, "quote": {"type": "string"}}}
+    schema = {"type": "object", "required": ["reason", "quote", "website_type", "fraud_type"], "properties": {  # reason first, so the choice follows from it
+        "reason": {"type": "string"}, "quote": {"type": "string"},
+        "website_type": {"enum": types}, "fraud_type": {"enum": frauds}}}
     facts = "\n".join(f"- {f['name']}: {f['reason']}" for f in risk["items"][:14]) or "- none"
     content = (f"Address: {c.url}\nDomain age: {_age(c.net.get('age_days'))}\nPayment methods: {', '.join(c.pay['modes']) or 'none seen'}\n"
                f"Warning signs already found:\n{facts}\n\n<complaint>\n{complaint[:1500]}\n</complaint>\n\n<page>\n{c.text[:3500]}\n</page>")
-    out = llm.ask_json(SYSTEM, content, schema)
+    system = (f"{SYSTEM}\n\nWebsite types:\n{_menu('website_types')}\n\nFraud types:\n{_menu('fraud_types')}\n\n"
+              "Answer in JSON with reason (what the site offers and what is wrong with it), quote, website_type and fraud_type.")
+    out = llm.ask_json(system, content, schema)
     if not out or out.get("website_type") not in types or out.get("fraud_type") not in frauds:
         return None
     squash = lambda s: re.sub(r"\W+", " ", s).lower().strip()
