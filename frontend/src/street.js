@@ -70,6 +70,7 @@ export function buildStreet(canvas, { sites, calm, onFind }) {
     eye.set(...a.at).lerp(v.set(...b.at), k); look.set(...a.to).lerp(v.set(...b.to), k)
     // A narrow window shows less to each side, so step back a little
     if (camera.aspect < 1) eye.z += 4
+    board.visible = camera.aspect >= 1 // on a phone it would sit behind the text
     if (!calm) { eye.x += mouse.x * .5; eye.y += mouse.y * .25 }
     camera.position.copy(eye); camera.lookAt(look); camera.updateMatrixWorld()
     ray.setFromCamera(mouse, camera)
@@ -82,7 +83,7 @@ export function buildStreet(canvas, { sites, calm, onFind }) {
       n.light += (lit - n.light) * (1 - Math.exp(-dt * 10))
       if (n.tell && !n.found && held && off < .13 && near && q < .5) { n.found = true; n.sign.material.map = n.hit.map; n.sign.material.needsUpdate = true; n.size(n.hit, 1.5); n.mat.emissiveIntensity = 2.4; onFind(n.name) }
       // Signs make way for the text on the left, and fade as the camera passes them
-      const far = camera.position.distanceTo(n.sign.position), clear = Math.min(1, Math.max(0, (far - 8) / 5)) * (q > .1 && v.x < .12 ? .16 : 1)
+      const far = camera.position.distanceTo(n.sign.position), clear = Math.min(1, Math.max(0, (far - 8) / 5)) * (q > .1 ? v.x < .12 ? .16 : 1 : v.y < .14 && (v.x < -.04 || camera.aspect < 1) ? .06 : 1)
       n.sign.material.opacity = (q > .86 ? Math.max(0, 1 - (q - .86) * 12) * .4 : n.found ? 1 : .7 + n.light * .3) * clear
     }
     high += (Math.max(.6, goal / 100 * 15) - high) * (1 - Math.exp(-dt * 6)); score.scale.y = high; score.material.emissiveMap.repeat.y = high

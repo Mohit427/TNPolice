@@ -26,7 +26,7 @@ export default function DataCity({ sites, level, onFail }) {
       t.userData = s; land.add(t)
       const f = label(s.level === 'Unclear' ? '?' : String(Math.round(s.score)), { color: '#fff', size: 64, weight: 750 })
       const cap = new THREE.Sprite(new THREE.SpriteMaterial({ map: f.map, depthTest: false })); cap.scale.set(.78 * f.ratio, .78, 1); land.add(cap)
-      return { t, cap, h, i, mat }
+      return { t, cap, ratio: f.ratio, h, i, mat }
     })
     // Tallest at the back, so nothing important hides
     const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(9, 9), v = new THREE.Vector3()
@@ -35,13 +35,15 @@ export default function DataCity({ sites, level, onFail }) {
       age += dt
       if (!drag && !over && !calm()) want = .32 + Math.sin(t * .22) * .16 + turn
       spin += (want - spin) * (1 - Math.exp(-dt * 7)); land.rotation.y = spin
-      const dist = Math.max(16.5, (cols * G / 2 + 1.2) * 1.12 / (.2867 * camera.aspect) + rows)
-      camera.position.set(0, dist * .42, dist); camera.lookAt(0, 2.5, 0); camera.updateMatrixWorld()
+      const dist = Math.max(16.5, (cols * G / 2 + 1.2) * 1.12 / (.2867 * camera.aspect) + rows * 1.6)
+      camera.position.set(0, dist * .42, dist); camera.lookAt(0, 1.9, 0); camera.updateMatrixWorld()
+      const big = Math.min(2, Math.max(1, 640 / el.clientWidth)) // keep scores readable on a phone
       for (const b of blocks) {
+        b.cap.scale.set(.78 * b.ratio * big, .78 * big, 1)
         const up = calm() ? 1 : Math.max(.02, 1 - Math.exp(-Math.max(0, age - b.i * .035) * 5)); b.t.scale.y = up
         const off = only.current && b.t.userData.level !== only.current
         b.mat.emissiveIntensity += ((off ? .12 : b.t === over ? 2.4 : 1.2) - b.mat.emissiveIntensity) * .2
-        b.cap.position.set(b.t.position.x, b.h * up + .62, b.t.position.z); b.cap.material.opacity = off ? .2 : 1
+        b.cap.position.set(b.t.position.x, b.h * up + .3 + .32 * big, b.t.position.z); b.cap.material.opacity = off ? .2 : 1
       }
       ray.setFromCamera(mouse, camera)
       const hit = drag && moved > 5 ? null : ray.intersectObjects(blocks.map(b => b.t))[0]?.object || null
