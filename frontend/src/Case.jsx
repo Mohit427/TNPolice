@@ -1,7 +1,7 @@
 import { ArrowLeft, Check, Download, FileText, RefreshCw, ShieldCheck, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api, day, inline, rupees, useData, when } from './api'
-import { Decode } from './motion'
+import { Decode, Lens } from './motion'
 import { Button, Facts, Level, Loading, Problem, Score, useAction, useApp, Verdict } from './ui'
 
 const DECISIONS = [['accept', 'Accept the suggested category'], ['modify', 'Choose a different category'], ['benign', 'Mark as benign, a false positive'], ['reject', 'Reject the suggestion'], ['examine', 'Needs further examination']]
@@ -14,7 +14,7 @@ function Shots({ s }) {
   const shot = p.screenshot && file('screenshot', p.screenshot.sha256)
   return <section className="shots">
     {pages.length > 1 && <div className="seg" role="group" aria-label="Pages opened">{pages.map((x, n) => <button key={n} aria-pressed={n === i} onClick={() => setI(n)}>{new URL(x.final_url || x.url).pathname}</button>)}</div>}
-    {shot ? <a href={`/api/evidence/${shot.id}`} target="_blank" rel="noreferrer" title="Open the full screenshot"><span className="bar">{p.final_url}</span><img src={`/api/evidence/${shot.id}`} alt={`Screenshot of ${p.final_url}`} /></a>
+    {shot ? <a href={`/api/evidence/${shot.id}`} target="_blank" rel="noreferrer" title="Open the full screenshot"><span className="bar">{p.final_url}</span><Lens src={`/api/evidence/${shot.id}`} alt={`Screenshot of ${p.final_url}`} /></a>
       : <div className="noshot"><b>{p.outcome}</b><span>The page could not be captured. The attempt was recorded on {when(p.accessed_at)}.</span></div>}
     <Facts rows={[['Opened', p.url], p.final_url && p.final_url !== p.url && ['Ended at', p.final_url], ['Result', p.outcome + (p.http_status ? `, HTTP ${p.http_status}` : '') + (p.scheme ? `, ${p.scheme}` : '')],
       p.redirects.length > 0 && ['Redirects', p.redirects.map(r => `${r.url} (${r.status})`).join(' → ')], ['Captured', when(p.accessed_at)], shot && ['SHA-256', <code>{shot.sha256}</code>],

@@ -51,3 +51,14 @@ export function useTorch() {
     return () => removeEventListener('pointermove', f)
   }, [])
 }
+
+/** A magnifying torch over a screenshot, for reading small print. */
+export function Lens({ src, alt }) {
+  const box = useRef()
+  const move = e => {
+    const r = box.current.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, s = box.current.style
+    s.setProperty('--x', `${x}px`); s.setProperty('--y', `${y}px`); s.setProperty('--w', `${r.width * 2.2}px`)
+    s.setProperty('--bx', `${95 - x * 2.2}px`); s.setProperty('--by', `${95 - y * 2.2}px`)
+  }
+  return <span className="lensbox" ref={box} onPointerMove={move}><img src={src} alt={alt} /><i style={{ backgroundImage: `url(${src})` }} aria-hidden /></span>
+}

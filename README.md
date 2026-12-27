@@ -4,11 +4,11 @@ An AI-assisted cyber patrolling platform for the Tamil Nadu Police hackathon pro
 
 It reads the daily NCRP complaint file, finds every website, handle and payment ID in it, checks each website safely, scores the risk with a reason for every point, and prepares a draft Section 79(3)(b) notice once an officer has confirmed the finding. Everything runs on one computer.
 
-![The front page, where a torch finds scam sites](docs/landing.png)
+![The front page, a 3D street where a torch finds scam sites](docs/landing.png)
 
 ![A case, with the score, evidence, flags and officer decision](docs/case.png)
 
-![The Overview page, where each building is a website and its height is the risk score](docs/overview.png)
+![The Overview page, where each building is a checked website and its height is the risk score](docs/overview.png)
 
 ## Start it
 
@@ -100,4 +100,6 @@ python demo/make_sample.py  # rebuild the sample complaint file
 
 ## Design
 
-The interface is themed as a night patrol: a torch that finds scam sites on the front page, and night blue with torch yellow inside. The counting numbers, decoding addresses, spotlight rows and animated lists are written for this app and take their ideas from [React Bits](https://reactbits.dev). Lettering is Anek (Latin and Tamil) and Public Sans, both open fonts. Animations switch off when the computer is set to reduce motion.
+The interface is one night city. The front page is a 3D street of made-up web addresses: the cursor is a torch, scrolling walks down the street, and the last stop looks over the whole city. Inside, the Overview draws the real cases as the same city, where height is the risk score and light is the risk level. Every page shares one background and palette.
+
+The 3D uses [three.js](https://threejs.org), packed with the app, so nothing is loaded from the internet. On a computer without 3D, the front page keeps its text and controls and the Overview shows a flat skyline. The counting numbers, decoding addresses, spotlight rows and magnifier are written for this app and take their ideas from [React Bits](https://reactbits.dev). Lettering is Anek (Latin and Tamil) and Public Sans. Animations calm down when the computer is set to reduce motion.

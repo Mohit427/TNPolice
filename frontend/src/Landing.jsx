@@ -1,96 +1,103 @@
-import { ArrowDown, ArrowRight, Check, FileText, Flag } from 'lucide-react'
+import { ArrowDown, ArrowRight, Check, Flag, RotateCcw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import deposit from './assets/deposit.jpg'
-import { calm } from './motion'
+import { calm, Count } from './motion'
 import { SignInForm } from './SignIn'
 
 // Every address is made up. The ones with a tell are the practice scam sites that come with the app.
-const STREET = ['madurai-weavers.example', 'kovai-cycles.example', ['nilabank-kyc.test', 'Asks for your CVV and OTP'], 'marina-books.example', 'nilgiri-tea.example',
-  'chettinad-kitchen.example', 'salem-steelworks.example', 'trichy-tutors.example', ['quickrupee-loan.test', 'Wants a fee before the loan'],
-  ['growfast-invest.test', 'Promises 5% profit a day'], 'thanjavur-arts.example', 'greenleaf-books.example', 'erode-textiles.example',
-  'pongal-pottery.example', 'vellore-clinic.example', ['pm-solar-yojana.test', 'Not a government address'], 'karur-looms.example', 'hosur-roses.example',
-  'ooty-homestay.example', ['megadeal-bazaar.test', 'Phones at 90% off'], 'dindigul-locks.example', 'nellai-halwa.example',
-  ['easyjobs-wfh.test', 'Takes its fee in gift cards'], 'kanchi-silks.example', 'tuticorin-salt.example', 'cuddalore-boats.example', ['usdt-doubler.test', 'Says it doubles your crypto'],
-  'yercaud-coffee.example', 'sivakasi-print.example', ['growfast-invest.example', 'Copy of another scam site'], 'theni-spices.example',
-  'ambur-leather.example', 'rameswaram-ferries.example', ['royal-rummy365.test', 'Bets paid to a private UPI ID'], 'namakkal-farms.example', 'pollachi-coir.example']
+const SITES = [['madurai-weavers.example'], ['kovai-cycles.example'], ['nilabank-kyc.test', 'Asks for your CVV and OTP'], ['marina-books.example'], ['chettinad-kitchen.example'], ['quickrupee-loan.test', 'Wants a fee before the loan'],
+  ['growfast-invest.test', 'Promises 5% profit a day'], ['nilgiri-tea.example'], ['trichy-tutors.example'], ['pm-solar-yojana.test', 'Not a government address'], ['megadeal-bazaar.test', 'Phones at 90% off'], ['ooty-homestay.example'],
+  ['kanchi-silks.example'], ['easyjobs-wfh.test', 'Takes its fee in gift cards'], ['usdt-doubler.test', 'Says it doubles your crypto'], ['theni-spices.example'], ['hosur-roses.example'], ['royal-rummy365.test', 'Bets paid to a private UPI ID'],
+  ['dindigul-locks.example'], ['erode-textiles.example'], ['karur-looms.example'], ['vellore-clinic.example']]
+const SCAMS = SITES.filter(s => s[1]).length
 
-function Street({ lit, found, refs }) {
-  return <ul className={lit ? 'street lit' : 'street'} aria-hidden>{STREET.map((s, i) => Array.isArray(s)
-    ? <li key={i} className={found.has(i) ? 'bad found' : 'bad'} ref={lit ? el => { refs.current[i] = el } : undefined}>{s[0]}<em>{s[1]}</em></li>
-    : <li key={i}>{s}</li>)}</ul>
-}
+/** What the torch shows on the scam page. Positions are percentages of the picture. */
+const CLUES = [{ x: 25, y: 20, w: 42, t: 'Two personal UPI IDs, no company account' }, { x: 26, y: 47, w: 24, t: 'QR code pays Ravi K, not GrowFast Capital' }, { x: 24, y: 76, w: 24, t: 'Rushes you: “Offer ends today”' }]
 
-function Beat() {
-  const box = useRef(), refs = useRef({}), held = useRef(false)
-  const [found, setFound] = useState(() => new Set())
-  const [total, setTotal] = useState(0)
-  useEffect(() => {
-    const el = box.current
-    // Small screens cut the street short, so count only the scam sites that fit
-    const count = () => setTotal(Object.values(refs.current).filter(n => n && n.offsetTop + n.offsetHeight <= n.parentElement.clientHeight).length)
-    count()
-    document.fonts.ready.then(count)
-    addEventListener('resize', count)
-    const put = (x, y) => { el.style.setProperty('--x', `${x}px`); el.style.setProperty('--y', `${y}px`) }
-    const move = e => {
-      held.current = true
-      const r = el.getBoundingClientRect()
-      put(e.clientX - r.left, e.clientY - r.top)
-      const hit = Object.entries(refs.current).filter(([, n]) => { const b = n?.getBoundingClientRect(); return b && Math.abs(e.clientX - (b.left + b.right) / 2) < b.width / 2 + 24 && Math.abs(e.clientY - (b.top + b.bottom) / 2) < 44 }).map(([i]) => +i)
-      if (hit.length) setFound(f => hit.every(i => f.has(i)) ? f : new Set([...f, ...hit]))
-    }
-    // Until someone takes the torch, it walks the street on its own
-    let id
-    const walk = t => {
-      if (held.current) return
-      put(el.clientWidth * (.5 + .4 * Math.sin(t / 3100)), el.clientHeight * (.36 + .26 * Math.sin(t / 1900)))
-      id = requestAnimationFrame(walk)
-    }
-    if (calm()) put(el.clientWidth * .62, el.clientHeight * .3); else id = requestAnimationFrame(walk)
-    el.addEventListener('pointermove', move)
-    el.addEventListener('pointerdown', move)
-    return () => { cancelAnimationFrame(id); removeEventListener('resize', count); el.removeEventListener('pointermove', move); el.removeEventListener('pointerdown', move) }
-  }, [])
-  const all = total > 0 && found.size >= total
-  return <div className="beat" ref={box}>
-    <Street found={found} refs={refs} /><div className="beam" aria-hidden /><Street lit found={found} refs={refs} />
-    <p className="tally" aria-hidden><Flag size={18} />{all ? 'Street cleared. The agent does this for every complaint.' : found.size ? `${found.size} of ${total} scam sites found` : `${total} scam sites are hiding here. Move your torch.`}</p>
+function Xray() {
+  const box = useRef()
+  const [seen, setSeen] = useState(() => new Set())
+  const move = e => {
+    const r = box.current.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top
+    box.current.style.setProperty('--x', `${x}px`); box.current.style.setProperty('--y', `${y}px`)
+    const near = CLUES.map((c, i) => Math.abs(x / r.width * 100 - c.x - c.w / 2) < c.w / 2 + 4 && Math.abs(y / r.height * 100 - c.y) < 13 ? i : -1).filter(i => i >= 0)
+    if (near.some(i => !seen.has(i))) setSeen(new Set([...seen, ...near]))
+  }
+  return <div className="xray" ref={box} onPointerMove={move} onPointerDown={move}>
+    <img src={deposit} alt="Deposit page of the practice scam site growfast-invest.test" draggable="false" />
+    <div className="dark" aria-hidden /><div className="lens" aria-hidden />
+    {CLUES.map((c, i) => <button key={c.t} type="button" className={seen.has(i) ? 'clue on' : 'clue'} style={{ left: `${c.x}%`, top: `${c.y}%` }} onFocus={() => setSeen(new Set([...seen, i]))}>{c.t}</button>)}
+    <p className="hint">{seen.size === CLUES.length ? 'All three found. The agent records them with a screenshot and its hash.' : `Move the torch over the page. ${seen.size} of ${CLUES.length} clues found`}</p>
   </div>
 }
 
-const FLAGS = [[35, 'Payment ID repeated in other cases'], [32, 'Unrealistic offers or returns'], [30, 'Domain registered 34 days ago'], [30, 'Pays into a personal UPI ID'], [12, 'No SSL certificate']]
-const score = Math.round(100 * (1 - FLAGS.reduce((a, [w]) => a * (1 - w / 100), 1)))
+const FLAGS = [[35, 'Payment ID repeated in other cases'], [32, 'Unrealistic offers or returns'], [30, 'Domain registered 34 days ago'], [30, 'Pays into a personal UPI ID'], [28, 'Payee has no link to the business'], [12, 'No SSL certificate']]
+const levelOf = s => s >= 90 ? 'Critical' : s >= 60 ? 'High' : s >= 30 ? 'Medium' : 'Low'
+
+function Switches({ onScore }) {
+  const [on, set] = useState(() => FLAGS.map(() => true))
+  const score = Math.round(100 * (1 - FLAGS.reduce((a, [w], i) => on[i] ? a * (1 - w / 100) : a, 1)))
+  useEffect(() => { onScore(score) }, [score])
+  return <div className="glass switches"><p className={`live ${levelOf(score).toLowerCase()}`} aria-live="polite"><b><Count to={score} /></b>{levelOf(score)} risk</p>
+    {FLAGS.map(([w, t], i) => <label key={t}><input type="checkbox" checked={on[i]} onChange={() => set(on.map((x, n) => n === i ? !x : x))} /><span>{t}</span><b>{w}</b></label>)}</div>
+}
+
+function Hold({ onSeal }) {
+  const [done, setDone] = useState(false), [down, setDown] = useState(false)
+  const t = useRef()
+  const start = () => { if (done) return; setDown(true); clearTimeout(t.current); t.current = setTimeout(() => { setDone(true); setDown(false); onSeal(true) }, calm() ? 0 : 900) }
+  const stop = () => { clearTimeout(t.current); setDown(false) }
+  useEffect(() => () => clearTimeout(t.current), [])
+  return <div className="holdbox">{done ? <><p className="sealed" role="status"><Check size={24} aria-hidden /><span><b>Confirmed as fraud</b>A draft Section 79(3)(b) notice is ready for an authorised officer to check and sign. The app never sends it.</span></p>
+      <button className="btn ghost" onClick={() => { setDone(false); onSeal(false) }}><RotateCcw size={16} aria-hidden />Undo</button></>
+    : <button className={down ? 'hold down' : 'hold'} onPointerDown={start} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop} onContextMenu={e => e.preventDefault()} onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) start() }} onKeyUp={stop}><i aria-hidden /><span>Hold to confirm the finding</span></button>}</div>
+}
 
 export default function Landing({ user, onIn }) {
-  return <div className="landing">
+  const canvas = useRef(), page = useRef(), city = useRef(null)
+  const [found, setFound] = useState([])
+  const [flat, setFlat] = useState(false)
+  useEffect(() => {
+    let dead = false
+    const scroll = () => {
+      // Progress runs from section to section, whatever their heights
+      const y = scrollY + innerHeight / 2, s = [...page.current.querySelectorAll('.stop')], mid = s.map(e => e.offsetTop + e.offsetHeight / 2)
+      let i = mid.findIndex(m => m > y)
+      const x = i === 0 ? 0 : i < 0 ? s.length - 1 : i - 1 + (y - mid[i - 1]) / (mid[i] - mid[i - 1])
+      city.current?.scroll(x / (s.length - 1))
+    }
+    const point = e => { page.current?.style.setProperty('--tx', `${e.clientX}px`); page.current?.style.setProperty('--ty', `${e.clientY}px`); city.current?.point(e.clientX, e.clientY) }
+    Promise.all([import('./street'), document.fonts.load("650 60px 'Anek Latin Variable'")]).then(([m]) => {
+      if (dead) return
+      city.current = m.buildStreet(canvas.current, { sites: SITES, calm: calm(), onFind: n => setFound(f => f.includes(n) ? f : [...f, n]) })
+      scroll()
+    }).catch(() => setFlat(true)) // no 3D on this computer: the page still works without it
+    addEventListener('scroll', scroll, { passive: true }); addEventListener('resize', scroll); addEventListener('pointermove', point, { passive: true })
+    return () => { dead = true; removeEventListener('scroll', scroll); removeEventListener('resize', scroll); removeEventListener('pointermove', point); city.current?.stop(); city.current = null }
+  }, [])
+  const go = id => document.getElementById(id).scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' })
+  return <div className="landing" ref={page}>
+    <canvas ref={canvas} className="world" aria-hidden />
     <header className="lnav"><a className="brand" href="#/"><img src="/icon.svg" alt="" width="30" height="30" />Cyber Patrol <span lang="ta">இணைய ரோந்து</span></a>
-      {user ? <a className="btn torch" href="#/overview">Open the dashboard</a> : <a className="btn ghost" href="#/signin">Sign in</a>}</header>
+      {user ? <a className="btn torch" href="#/overview">Open the dashboard</a> : <button className="btn ghost" onClick={() => go('gate')}>Sign in</button>}</header>
     <main>
-      <section className="hero"><Beat />
-        <div className="pitch"><h1>Every scam site has a tell.</h1>
-          <div><p>Cyber Patrol reads the day’s cybercrime complaints, checks every website in them, and gives officers a scored case with the evidence attached.</p>
-            <div className="actions"><a className="btn torch big" href={user ? '#/overview' : '#/signin'}>{user ? 'Open the dashboard' : 'Start your patrol'}<ArrowRight size={18} aria-hidden /></a>
-              <button className="btn ghost big" onClick={() => document.getElementById('route').scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' })}>Follow one complaint<ArrowDown size={18} aria-hidden /></button></div></div></div>
-      </section>
+      <section className="stop hero"><div><h1>Every scam site has a tell.</h1>
+        <p>Cyber Patrol reads the day’s cybercrime complaints, checks every website in them, and gives officers a scored case with the evidence attached.</p>
+        <div className="actions"><button className="btn torch big" onClick={() => go('report')}>Walk the beat<ArrowDown size={18} aria-hidden /></button>{user ? <a className="btn ghost big" href="#/overview">Open the dashboard</a> : <button className="btn ghost big" onClick={() => go('gate')}>Go straight in</button>}</div></div>
+        {!flat && <p className="tally" aria-hidden><Flag size={18} />{found.length === SCAMS ? 'Street cleared. The agent does this for every complaint.' : found.length ? `${found.length} of ${SCAMS} scam sites caught. Keep walking.` : 'You hold the torch. Catch the scam sites.'}</p>}</section>
 
-      <section className="route" id="route"><h2>One complaint, from report to notice</h2>
-        <ol>
-          <li><div><h3>Someone reports a loss</h3><p>The app reads the daily complaint file in English or Tamil and picks out every website, handle and payment ID.</p></div>
-            <blockquote>A Telegram group <mark>@growfast_vip</mark> promised daily 5% profit. They told me to register on <mark>www.growfast-invest.test</mark> and deposit. I paid Rs 2,50,000 to <mark>ravi.trades77@ybl</mark>. Now withdrawal is blocked.</blockquote></li>
-          <li><div><h3>The agent walks the site</h3><p>It opens the page in a locked-down browser, decides what evidence is still missing, and follows the link most likely to show it. It never fills in a form.</p></div>
-            <figure className="shot"><figcaption>growfast-invest.test/deposit</figcaption><img src={deposit} alt="Deposit page of the practice scam site, showing a QR code and a personal UPI ID" loading="lazy" /></figure></li>
-          <li><div><h3>Every tell adds to the score</h3><p>Fixed rules set the score, and each point comes with its reason. These five of the site’s 16 flags already take it to {score} out of 100.</p></div>
-            <ul className="tells">{FLAGS.map(([w, t]) => <li key={t}><b>{w}</b><span>{t}<i style={{ width: `${w / 35 * 100}%` }} /></span></li>)}</ul></li>
-          <li><div><h3>An officer decides</h3><p>The app only suggests. An officer confirms or rejects each flag, and the score follows the decision.</p></div>
-            <p className="stamp"><Check size={26} aria-hidden /><span><b>Confirmed</b>Fake investment/trading website</span></p></li>
-          <li><div><h3>The notice is drafted</h3><p>Confirmed findings go into a draft Section 79(3)(b) notice for an authorised officer to check and sign. The app never sends one itself.</p></div>
-            <p className="stamp paper"><FileText size={26} aria-hidden /><span><b>Draft notice</b>DOCX and PDF, with the evidence files and their hashes</span></p></li>
-        </ol></section>
+      <section className="stop" id="report"><div><h2>Someone reports a loss</h2><p>The app reads the daily complaint file in English or Tamil and picks out every website, handle and payment ID.</p>
+        <blockquote className="glass">A Telegram group <mark>@growfast_vip</mark> promised daily 5% profit. They told me to register on <mark>www.growfast-invest.test</mark> and deposit. I paid Rs 2,50,000 to <mark>ravi.trades77@ybl</mark>. Now withdrawal is blocked.</blockquote></div></section>
 
-      <section className="oath"><p>Rules set the score.</p><p>AI reads and suggests.</p><p>Officers decide.</p><small>The AI model runs on this computer. Complaints are not sent to any outside AI service.</small></section>
+      <section className="stop broad"><div><h2>The agent walks the site</h2><p>It opens the page in a locked-down browser and follows the links most likely to show how the site takes money. It never fills in a form. Try it yourself:</p><Xray /></div></section>
 
-      {!user && <section className="gate"><h2>Ready for duty?</h2><SignInForm onDone={onIn} /></section>}
+      <section className="stop"><div><h2>Every tell raises the score</h2><p>Fixed rules set the score, never the AI. These are 6 of this site’s 16 flags. Switch one off and watch the tower.</p><Switches onScore={n => city.current?.score(n)} /></div></section>
+
+      <section className="stop"><div><h2>You make the call</h2><p>The AI reads and suggests. An officer confirms or rejects, and only confirmed findings reach a notice.</p><Hold onSeal={on => city.current?.seal(on)} /></div></section>
+
+      <section className="stop gate" id="gate"><div><h2>The city is yours to patrol.</h2><p>Inside, every website you check becomes a building in this city.</p>{user && <a className="btn torch big" href="#/overview">Open the dashboard<ArrowRight size={18} aria-hidden /></a>}</div>
+        {!user && <SignInForm onDone={onIn} />}
+        <footer>Built for the Tamil Nadu Police Hackathon. All complaints, people and addresses shown here are made up. The AI model runs on this computer.</footer></section>
     </main>
-    <footer>Built for the Tamil Nadu Police Hackathon. All complaints, people and addresses shown here are made up.</footer>
   </div>
 }
