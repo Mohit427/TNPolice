@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import deposit from './assets/deposit.jpg'
 import { buildChennai, noise } from './chennai'
 import { label, LIGHT } from './city'
+import { tr } from './lang'
 import { AIR, ambient, skyPicture, sunAt, sunlight } from './sky'
 
 // The flight: when (in sections of the page), where the camera is, and what it looks at
@@ -88,7 +89,7 @@ export async function buildFlight(canvas, { sites, calm, onFind, onMove }) {
   const flatMat = o => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, ...o })
   sites.forEach(([name, tell], i) => {
     const t = .2 + i / n0 * 2.05; along(t, 1, v); along(t + .06, 1, w).sub(v).setY(0).normalize(); side.crossVectors(w, UP)
-    const off = (i % 3 === 2 ? -1 : 1) * (26 + (i * 13 % 26)), face = label(name, { size: 60, color: '#a9f3ea', plate: 'rgba(5,26,44,.88)' }), hit = tell && label(name, { color: '#fff', sub: tell, plate: '#d92c54', size: 60 })
+    const off = (i % 3 === 2 ? -1 : 1) * (26 + (i * 13 % 26)), face = label(name, { size: 60, color: '#a9f3ea', plate: 'rgba(5,26,44,.88)' }), hit = tell && label(name, { color: '#fff', sub: tr(tell), plate: '#d92c54', size: 60 })
     const g = new THREE.Group(); g.position.set(v.x + side.x * off, 0, v.z + side.z * off); const y = 30 + i * 7 % 19
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), flatMat({ map: face.map })); sign.position.y = y; sign.renderOrder = 5
     const line = new THREE.Mesh(new THREE.CylinderGeometry(.13, .13, y - 3, 5).translate(0, (y - 3) / 2, 0), flatMat({ color: '#7fe9dd', opacity: .5 }))
@@ -116,12 +117,12 @@ export async function buildFlight(canvas, { sites, calm, onFind, onMove }) {
 
   // You make the call: the case file waits outside headquarters and is stamped when you confirm
   const file = card(22, 14.4); file.position.set(548, 36, 2016); file.lookAt(662, 38, 1950)
-  const st = label('Confirmed as fraud', { size: 64, color: '#04211f', plate: '#5fe8d8' }), stamp = new THREE.Mesh(new THREE.PlaneGeometry(3.9 * st.ratio, 3.9), flatMat({ map: st.map, opacity: 0 })); stamp.position.z = 1.2; stamp.renderOrder = 8; file.add(stamp)
+  const st = label(tr('Confirmed as fraud'), { size: 64, color: '#04211f', plate: '#5fe8d8' }), stamp = new THREE.Mesh(new THREE.PlaneGeometry(3.9 * st.ratio, 3.9), flatMat({ map: st.map, opacity: 0 })); stamp.position.z = 1.2; stamp.renderOrder = 8; file.add(stamp)
   const halo = [0, 1, 2].map(i => { const m = new THREE.Mesh(new THREE.TorusGeometry(17, .28, 8, 96), flatMat({ color: '#5fe8d8', opacity: 0, blending: THREE.AdditiveBlending })); m.rotation.x = Math.PI / 2; m.position.copy(file.position); scene.add(m); return m })
   let sealed = false, seal = 0
 
   // Real place names, and the lighthouse beam
-  const names = [['Ripon Building', -313, 52, -2291], ['Chennai Central', 105, 58, -2377], ['LIC Building', -912, 60, -353], ['Police headquarters', 489, 25, 2165], ['University of Madras', 760, 42, -470]].map(([t, x, y, z]) => { const l = label(t, { size: 48, weight: 600, color: '#fff' }), m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), flatMat({ map: l.map })); m.position.set(x, y, z); m.userData = l; m.renderOrder = 4; scene.add(m); return m })
+  const names = [['Ripon Building', -313, 52, -2291], ['Chennai Central', 105, 58, -2377], ['LIC Building', -912, 60, -353], ['Police headquarters', 489, 25, 2165], ['University of Madras', 760, 42, -470]].map(([t, x, y, z]) => { const l = label(tr(t), { size: 48, weight: 600, color: '#fff' }), m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), flatMat({ map: l.map })); m.position.set(x, y, z); m.userData = { ratio: l.ratio, text: t }; m.renderOrder = 4; scene.add(m); return m })
   const ray = new THREE.Mesh(new THREE.ConeGeometry(34, 620, 24, 1, true).translate(0, -310, 0).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uLit: U.uLit }, vertexShader: 'varying float vL; void main(){ vL = length(position) / 620.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying float vL; uniform float uLit; void main(){ gl_FragColor = vec4(vec3(1., .9, .68) * .2 * uLit * pow(1. - vL, 2.2), 1.); }' }))
   ray.position.set(534, 44, 2356); scene.add(ray)
 
@@ -164,7 +165,7 @@ export async function buildFlight(canvas, { sites, calm, onFind, onMove }) {
     marks.set(6, sc ? high : 0)
     if (sc) {
       high += (Math.max(1, Math.round(goal / 5)) * .1 - high) * (1 - Math.exp(-dt * 5)); const lv = level(goal); marks.tone(tone.lerp(tint.set(LIGHT[lv]), .1))
-      if (shown !== goal) { shown = goal; mark.material.map?.dispose(); const l = label(`${goal} ${lv}`, { size: 72, color: '#fff', plate: 'rgba(5,20,36,.86)' }); mark.material.map = l.map; mark.material.needsUpdate = true; mark.scale.set(9 * l.ratio, 9, 1) }
+      if (shown !== goal) { shown = goal; mark.material.map?.dispose(); const l = label(`${goal} ${tr(lv)}`, { size: 72, color: '#fff', plate: 'rgba(5,20,36,.86)' }); mark.material.map = l.map; mark.material.needsUpdate = true; mark.scale.set(9 * l.ratio, 9, 1) }
       mark.position.set(T[0], high * 47.5 + 14, T[1]); mark.quaternion.copy(camera.quaternion)
     }
     const fi = on(3.6, 4.45, .2); file.visible = fi > 0 && wide && (read < .5 || seal > .01); file.scale.setScalar(Math.max(.01, fi)); file.position.y = 36 + Math.sin(t) * .5
@@ -176,10 +177,12 @@ export async function buildFlight(canvas, { sites, calm, onFind, onMove }) {
   }
 
   // Draw loop: sharp when there is time for it, coarser when the graphics chip falls behind
-  let shift = false
-  const frameUp = () => { const a = canvas.clientWidth, b = canvas.clientHeight; if (shift || !a) return; shift = true; if (a > b) camera.clearViewOffset(); else camera.setViewOffset(a, b, 0, b * .13, a, b) }
+  // While there is text to read, the landmark stands beside it or below it
+  const ASIDE = [[0, -.23], [0, 0], [.385, 0], [.39, 0], [0, -.2], [.395, .02]]
+  const frameUp = k => { const a = canvas.clientWidth, b = canvas.clientHeight; if (!a) return; if (a <= b) return camera.setViewOffset(a, b, 0, b * .13, a, b)
+    const i = Math.max(0, Math.min(5, Math.round(k))), e = Math.max(0, 1 - Math.abs(k - i) / .36), s = e * e * (3 - 2 * e); camera.setViewOffset(a, b, ASIDE[i][0] * a * s, ASIDE[i][1] * b * s, a, b) }
   let sharp = Math.min(devicePixelRatio, 1.5), slow = 0, id = 0, then = 0, seen = true, dead = false
-  const fit = () => { const { clientWidth: a, clientHeight: b } = canvas; if (!a || !b) return; r.setPixelRatio(sharp); r.setSize(a, b, false); camera.aspect = a / b; camera.fov = a < b ? 64 : 50; shift = false }
+  const fit = () => { const { clientWidth: a, clientHeight: b } = canvas; if (!a || !b) return; r.setPixelRatio(sharp); r.setSize(a, b, false); camera.aspect = a / b; camera.fov = a < b ? 64 : 50; camera.updateProjectionMatrix() }
   const ro = new ResizeObserver(fit); ro.observe(canvas); fit()
   const tick = now => {
     id = 0; if (dead || !seen || document.hidden) { then = 0; return }
@@ -193,6 +196,12 @@ export async function buildFlight(canvas, { sites, calm, onFind, onMove }) {
   return {
     scroll: a => { p = Math.max(0, Math.min(1, a)) },
     point: (a, b) => { held = true; aim.set(a / innerWidth * 2 - 1, -(b / innerHeight * 2 - 1)) },
+    /** Draws the words in the scene again, in the language now on screen. */
+    words() {
+      for (const m of names) { const l = label(tr(m.userData.text), { size: 48, weight: 600, color: '#fff' }); m.material.map.dispose(); m.material.map = l.map; m.userData.ratio = l.ratio }
+      for (const n of signs) if (n.tell) { const l = label(n.name, { color: '#fff', sub: tr(n.tell), plate: '#d92c54', size: 60 }); if (n.at >= 0) n.sign.material.map = l.map; n.hit.map.dispose(); n.hit = l }
+      const l = label(tr('Confirmed as fraud'), { size: 64, color: '#04211f', plate: '#5fe8d8' }); stamp.material.map.dispose(); stamp.material.map = l.map; stamp.geometry.dispose(); stamp.geometry = new THREE.PlaneGeometry(3.9 * l.ratio, 3.9); shown = -1
+    },
     score: n => { goal = n }, seal: on => { sealed = on }, time: m => { fixed = m }, info: () => ({ ...r.info.render, sharp }),
     map: roads.filter(a => a[0] === 2).map(a => 'M' + a[2].map(p => p.map(Math.round)).join('L')).join(''),
     // For taking test pictures: one exact moment, without the draw loop

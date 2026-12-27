@@ -1,6 +1,7 @@
 import { ArrowRight, FileUp } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { api, rupees, TYPE, useData } from './api'
+import { current } from './lang'
 import { Upload } from './Complaints'
 import { Count } from './motion'
 import { Band, Bars, Button, Level, Loading, Problem, useAction, useApp } from './ui'
@@ -37,7 +38,8 @@ export default function Overview() {
   const scored = LEVELS.reduce((a, l) => a + count(l), 0)
   return <>
     <Band title="Overview" className="tall" actions={<>{status?.demo && <Button onClick={evolve}>Simulate a site change</Button>}<a className="btn torch" href="#/complaints"><FileUp size={16} aria-hidden />Add complaints</a></>}>
-    <p className="summary">{n(d.complaints, 'complaint')} reporting <b><Count to={Math.round(d.amount)} format={rupees} /></b> lost led to {n(d.sites, 'website')} and {n(d.indicators, 'identifier')}. So far: {n(d.confirmed, 'verified case')}, {n(d.notices, 'drafted notice')} and {n(d.monitored, 'monitored website')}.</p>
+    {current() === 'ta' ? <p className="summary">மொத்தம் <b><Count to={Math.round(d.amount)} format={rupees} /></b> இழப்பு குறித்த {n(d.complaints, 'complaint')} வழியாக {n(d.sites, 'website')}, {n(d.indicators, 'identifier')} கண்டறியப்பட்டன. இதுவரை: {n(d.confirmed, 'verified case')}, {n(d.notices, 'drafted notice')}, {n(d.monitored, 'monitored website')}.</p>
+    : <p className="summary">{n(d.complaints, 'complaint')} reporting <b><Count to={Math.round(d.amount)} format={rupees} /></b> lost led to {n(d.sites, 'website')} and {n(d.indicators, 'identifier')}. So far: {n(d.confirmed, 'verified case')}, {n(d.notices, 'drafted notice')} and {n(d.monitored, 'monitored website')}.</p>}
     {scored > 0 && (flat ? <Skyline sites={sites || []} /> : <Suspense fallback={<div className="datacity" />}><DataCity sites={ranked} level={level} onFail={() => setFlat(true)} /></Suspense>)}
     {scored > 0 && <div className="legend"><div role="group" aria-label="Highlight a risk level">{LEVELS.filter(count).map(l => <button key={l} className={l.toLowerCase()} aria-pressed={level === l} onClick={() => setLevel(level === l ? null : l)}><b>{count(l)}</b>{l}</button>)}</div>
       {!flat && <small>Each building is a website you checked. Taller means riskier. Drag to turn the city, click a building to open its case.</small>}</div>}</Band>

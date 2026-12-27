@@ -1,6 +1,8 @@
 import { ArrowDown, ArrowRight, Check, Flag, RotateCcw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import deposit from './assets/deposit.jpg'
+import { current, useLang } from './lang'
+import Switch from './lang/Switch'
 import { calm, Count } from './motion'
 import { SignInForm } from './SignIn'
 
@@ -53,7 +55,8 @@ function Hold({ onSeal }) {
     : <button className={down ? 'hold down' : 'hold'} onPointerDown={start} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop} onContextMenu={e => e.preventDefault()} onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) start() }} onKeyUp={stop}><i aria-hidden /><span>Hold to confirm the finding</span></button>}</div>
 }
 
-const clock = m => `${Math.floor((m / 60 + 11) % 12) + 1}:${String(Math.floor(m % 60)).padStart(2, '0')} ${m < 720 ? 'AM' : 'PM'}`
+const part = m => m < 720 ? 'காலை' : m < 960 ? 'பிற்பகல்' : m < 1140 ? 'மாலை' : 'இரவு'
+const clock = m => current() === 'ta' ? `${part(m)} ${Math.floor((m / 60 + 11) % 12) + 1}:${String(Math.floor(m % 60)).padStart(2, '0')}` : `${Math.floor((m / 60 + 11) % 12) + 1}:${String(Math.floor(m % 60)).padStart(2, '0')} ${m < 720 ? 'AM' : 'PM'}`
 
 /** Where the camera is on the real map, and what time it is there. Dragging the time moves the sun. */
 function Guide({ spot, map, route, found, onTime }) {
@@ -86,7 +89,7 @@ export default function Landing({ user, onIn }) {
       city.current?.scroll(x / (s.length - 1))
     }
     const point = e => { page.current?.style.setProperty('--tx', `${e.clientX}px`); page.current?.style.setProperty('--ty', `${e.clientY}px`); city.current?.point(e.clientX, e.clientY) }
-    Promise.all([import('./flight'), document.fonts.load("650 60px 'Anek Latin Variable'")]).then(async ([m]) => {
+    Promise.all([import('./flight'), document.fonts.load("650 60px 'Anek Latin Variable'"), document.fonts.load("650 60px 'Anek Tamil Variable'", 'தமிழ்')]).then(async ([m]) => {
       if (dead) return
       city.current = await m.buildFlight(canvas.current, { sites: SITES, calm: calm(), onFind: n => setFound(f => f.includes(n) ? f : [...f, n]), onMove: setSpot })
       if (dead) return city.current.stop()
@@ -98,12 +101,14 @@ export default function Landing({ user, onIn }) {
     addEventListener('scroll', scroll, { passive: true }); addEventListener('resize', scroll); addEventListener('pointermove', point, { passive: true })
     return () => { dead = true; removeEventListener('scroll', scroll); removeEventListener('resize', scroll); removeEventListener('pointermove', point); city.current?.stop(); city.current = null }
   }, [])
+  const lang = useLang()
+  useEffect(() => { city.current?.words() }, [lang]) // the signs in the city change too
   const go = id => document.getElementById(id).scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' })
   return <div className="landing" ref={page}>
     <canvas ref={canvas} className="world" aria-hidden />
     {spot && plan && !flat && <Guide spot={spot} found={found.length} {...plan} onTime={m => city.current?.time(m)} />}
     <header className="lnav"><a className="brand" href="#/"><img src="/icon.svg" alt="" width="30" height="30" />Cyber Patrol <span lang="ta">இணைய ரோந்து</span></a>
-      {user ? <a className="btn torch" href="#/overview">Open the dashboard</a> : <button className="btn ghost" onClick={() => go('gate')}>Sign in</button>}</header>
+      <div className="right"><Switch />{user ? <a className="btn torch" href="#/overview">Open the dashboard</a> : <button className="btn ghost" onClick={() => go('gate')}>Sign in</button>}</div></header>
     <main>
       <section className="stop hero"><div><h1>Every scam site has a tell.</h1>
         <p>Cyber Patrol reads the day’s cybercrime complaints, checks every website in them, and gives officers a scored case with the evidence attached.</p>

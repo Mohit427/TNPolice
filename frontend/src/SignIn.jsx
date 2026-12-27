@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from './api'
+import Switch from './lang/Switch'
 import { Problem } from './ui'
 
 const ROLES = { analyst: 'Adds complaints and checks sites', officer: 'Decides cases and drafts notices', admin: 'Changes rules and sources' }
@@ -21,5 +22,5 @@ export function SignInForm({ onDone, focus }) {
 }
 
 export default function SignIn({ onDone }) {
-  return <main className="signin"><div><a className="brand" href="#/"><img src="/icon.svg" alt="" width="30" height="30" />Cyber Patrol</a><h1>Report for duty</h1></div><SignInForm onDone={onDone} focus /></main>
+  return <main className="signin"><Switch /><div><a className="brand" href="#/"><img src="/icon.svg" alt="" width="30" height="30" />Cyber Patrol</a><h1>Report for duty</h1></div><SignInForm onDone={onDone} focus /></main>
 }

@@ -11,6 +11,8 @@ import Case from './Case'
 import { Activity, Alerts } from './Alerts'
 import Complaints from './Complaints'
 import Landing from './Landing'
+import { useLang } from './lang'
+import Switch from './lang/Switch'
 import { useTorch } from './motion'
 import Network from './Network'
 import Overview from './Overview'
@@ -62,6 +64,7 @@ function Shell({ user, onOut }) {
       <Work status={status} />
       <div className="me"><span><b>{user.name}</b>{user.role}</span><button className="icon" title="Sign out" aria-label="Sign out" onClick={async () => { await api('/logout', { method: 'POST' }); onOut() }}><LogOut size={17} /></button></div>
     </nav>
+    <Switch />
     <main id="main" tabIndex={-1}><Page key={at + (id || '')} id={id} /></main>
     <div className="notes" role="status">{note && <p key={note.key} className={note.bad ? 'note bad' : 'note'}>{note.text}</p>}</div>
   </App.Provider>
@@ -71,7 +74,7 @@ function Root() {
   const [user, setUser] = useState(undefined)
   useEffect(() => { api('/me').then(setUser).catch(() => setUser(null)); const f = () => setUser(null); addEventListener('signed-out', f); return () => removeEventListener('signed-out', f) }, [])
   const [page] = useHash()
-  useTorch()
+  useTorch(); useLang() // the whole app is drawn again when the language changes
   const enter = u => { if (!page || page === 'signin') location.hash = '#/overview'; setUser(u) }
   useEffect(() => { if (user && page === 'signin') location.hash = '#/overview' }, [user, page])
   if (user === undefined) return null

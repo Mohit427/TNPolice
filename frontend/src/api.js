@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { current } from './lang'
+
+const place = () => current() === 'ta' ? 'ta-IN' : 'en-IN'
 
 export class ApiError extends Error {
   constructor(message, status) { super(message); this.status = status }
@@ -45,8 +48,8 @@ export function useData(path, { every, deps = [] } = {}) {
   return { ...state, reload: load }
 }
 
-export const when = s => s ? new Date(s).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Kolkata' }) : ''
-export const day = s => s ? new Date(s).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : ''
+export const when = s => s ? new Date(s).toLocaleString(place(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Kolkata' }) : ''
+export const day = s => s ? new Date(s).toLocaleDateString(place(), { day: 'numeric', month: 'short', year: 'numeric' }) : ''
 export const rupees = n => n == null ? '' : '₹' + Number(n).toLocaleString('en-IN')
 /** Type name for use inside a sentence: keeps acronyms and brand names in capitals. */
 export const inline = k => (TYPE[k] || k).replace(/^(Web|Domain|Social|Email|Phone|Bank|Crypto|App|Transaction|Name|Certificate|Redirect|Payment)/, w => w.toLowerCase())

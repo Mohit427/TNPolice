@@ -122,9 +122,9 @@ const WALLS = `
     }
     if (shop > .5) { // shutters and sign boards along the street
       float s = h1(vec2(id.x, seed * 31.)); win = 0.; hole = 0.; frame = 0.; shade = 0.; ledge = 0.; band = 0.;
-      float sh = bx(f, vec4(.05, .02, .95, .66), w), sg = bx(f, vec4(.02, .7, .98, .95), w); vec3 tone = .5 + .5 * cos(6.28 * (s + vec3(0., .33, .62)));
-      col = mix(col, mix(vec3(.24, .25, .26), tone * .4, .3) * (.8 + .2 * sin(vP.y * 40.) * near), sh); col = mix(col, tone * .6 + .08, sg);
-      tone = mix(vec3(dot(tone, vec3(.33))), tone, .4); em += tone * vec3(1.1, .9, .7) * sg * uLit * step(.6, s) * .3 + vec3(1., .72, .4) * sh * uLit * step(.8, s) * .25; }
+      float sh = bx(f, vec4(.05, .02, .95, .66), w), sg = bx(f, vec4(.02, .7, .98, .95), w); vec3 tone = mix(vec3(.5), .5 + .5 * cos(6.28 * (s + vec3(0., .33, .62))), .38);
+      col = mix(col, mix(vec3(.24, .25, .26), tone * .4, .3) * (.8 + .2 * sin(vP.y * 40.) * near), sh); col = mix(col, tone * .42 + .06, sg);
+      em += tone * vec3(1.1, .9, .7) * sg * uLit * step(.6, s) * .3 + vec3(1., .72, .4) * sh * uLit * step(.8, s) * .25; }
     win *= blank; hole *= blank; frame *= blank; ledge *= mix(1., blank, step(.1, shade + frame)); shade *= blank;
     vec3 trim = k > 3.5 && k < 4.5 ? vec3(.74, .68, .58) : k > .5 && k < 1.5 ? col * .75 : vec3(.62, .6, .55);
     col = mix(col, trim, clamp(frame, 0., 1.)); col = mix(col, k > 3.5 && k < 4.5 ? trim : min(col * 1.25 + .05, vec3(.86)), clamp(ledge + band * .5, 0., 1.)); col *= 1. - .45 * shade * near;
