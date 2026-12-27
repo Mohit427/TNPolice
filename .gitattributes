@@ -2,3 +2,4 @@
 *.bat text eol=crlf
 *.sh text eol=lf
 frontend/dist/** -diff
+demo/online/** -text

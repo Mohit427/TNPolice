@@ -157,7 +157,7 @@ def investigate(site_id: int, kind: str = "investigation") -> int:
         p["links"], p["images"] = p["links"][:60], p["images"][:30]
     data = {"pages": pages, "net": net, "payment": pay, "lookalikes": looks, "blacklist": bl, "domain_status": {k: status[k] for k in ("status", "all", "entry")},
             "related": rel, "similar": similar, "risk": {k: v for k, v in risk.items() if k != "items"}, "classification": cls, "action": action,
-            "fingerprint_text": text[:8000], "blocked_requests": blocked, "folder": str(folder.relative_to(settings.EVIDENCE_DIR))}
+            "fingerprint_text": text[:8000], "blocked_requests": blocked, "folder": folder.relative_to(settings.EVIDENCE_DIR).as_posix()}
     with db.tx() as con:
         con.execute("UPDATE runs SET finished_at=?, data=?, score=?, percentage=?, payment_score=?, level=?, ai_type=?, ai_fraud=?, ai_confidence=? WHERE id=?",
                     (db.now(), json.dumps(data, ensure_ascii=False), risk["score"], risk["percentage"], risk["payment"]["score"], risk["level"], cls["type"], cls["fraud"], cls["confidence"], run))

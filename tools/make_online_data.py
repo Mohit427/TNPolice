@@ -16,6 +16,8 @@ old.backup(new)
 new.execute("PRAGMA journal_mode=DELETE")
 new.execute("DELETE FROM sessions")
 new.execute("DELETE FROM users WHERE username NOT IN ('analyst','officer','admin')")
+new.execute("UPDATE evidence SET path=replace(path, char(92), '/')")  # results made on Windows, shown on Linux
+new.execute("UPDATE runs SET data=json_set(data, '$.folder', replace(json_extract(data, '$.folder'), char(92), '/')) WHERE json_extract(data, '$.folder') IS NOT NULL")
 new.commit()
 bad = [d for (d,) in new.execute("SELECT DISTINCT domain FROM sites WHERE kind='website'") if not d.endswith((".test", ".example"))]
 new.execute("VACUUM")
