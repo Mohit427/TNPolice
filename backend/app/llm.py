@@ -12,7 +12,7 @@ import httpx
 from . import db, settings
 
 log = logging.getLogger("patrol.llm")
-PREFERRED = ["qwen3.5:4b", "qwen3:4b", "gemma3:4b", "qwen3.5:2b", "phi4-mini", "qwen3:1.7b", "llama3.2:3b"]
+PREFERRED = ["gemma4:e2b-it-qat", "gemma4:e2b", "qwen3.5:4b", "qwen3:4b", "gemma3:4b", "qwen3.5:2b", "phi4-mini", "qwen3:1.7b", "llama3.2:3b"]
 _cache = {"at": 0.0, "value": None}
 
 

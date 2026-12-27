@@ -16,7 +16,7 @@ You need Python 3.11 or newer. [Ollama](https://ollama.com) is optional and adds
 
 The first start installs the Python packages and a private copy of Chromium. The dashboard then opens at http://127.0.0.1:8000.
 
-For the local AI, run `ollama pull qwen3.5:2b` once, or `qwen3.5:4b` if the computer has about 4 GB of memory to spare. The app finds the model by itself. Without one, it uses its rules and patterns only, and says so in the sidebar.
+For the local AI, run `ollama pull gemma4:e2b-it-qat` once. It is a 4.3 GB download and uses about 3.6 GB of memory. On a computer with less to spare, use `qwen3.5:2b`, which needs 2.4 GB but is slower and makes more mistakes in summaries. The app finds the model by itself. Without one, it uses its rules and patterns only, and says so in the sidebar.
 
 To compare models on the sample data, run `python tools/compare_models.py MODEL MODEL` with the names of two installed models.
 

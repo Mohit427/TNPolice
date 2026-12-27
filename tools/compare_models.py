@@ -1,7 +1,7 @@
 """Asks installed Ollama models the same questions the app asks, and compares speed and answers.
 
     python tools/compare_models.py gemma4:e2b qwen3.5:2b     compare models
-    python tools/compare_models.py --sites MODEL             only the 14 website questions
+    python tools/compare_models.py --sites MODEL             only the 12 website questions
     python tools/compare_models.py --record                  rebuild the questions after changing a prompt
 
 The questions come from the made-up sample complaints and practice websites. The app's own data is not touched.
@@ -19,7 +19,6 @@ os.environ["CP_DATA_DIR"] = tempfile.mkdtemp(prefix="patrol-compare-")
 os.environ.setdefault("CP_DEMO_PORT", "9401")
 QUESTIONS = ROOT / "tools" / "ai_questions.json"
 
-UNSURE = "Suspicious website – category undetermined"
 PHISHING = ["Phishing website", "Fake banking/financial website"]
 EXPECTED = {  # answers an officer would accept
     "nilabank.test": PHISHING, "nilabank-kyc.test": PHISHING,
@@ -27,8 +26,7 @@ EXPECTED = {  # answers an officer would accept
     "pm-solar-yojana.test": ["Fake government website"], "quickrupee-loan.test": ["Fake loan website"],
     "megadeal-bazaar.test": ["Fake e-commerce/shopping website"], "paysecure-gw.test": ["Fraudulent payment website", *PHISHING],
     "usdt-doubler.test": ["Cryptocurrency/virtual-asset scam website"], "royal-rummy365.test": ["Gambling/betting-related website"],
-    "easyjobs-wfh.test": ["Fake job/recruitment website"], "vip-lottery.test": [UNSURE, "Scam/fraud landing page"],
-    "cheap-tickets.test": [UNSURE], "greenleaf-books.example": ["Benign/legitimate website"],
+    "easyjobs-wfh.test": ["Fake job/recruitment website"], "greenleaf-books.example": ["Benign/legitimate website"],
 }
 
 
@@ -47,10 +45,13 @@ def record() -> None:
     importer.import_file(f.name, f.read_bytes(), "compare")
     for c in db.rows("SELECT id, complaint_id FROM complaints ORDER BY id"):
         name = str(c["complaint_id"])
-        importer.process_complaint(c["id"])
+        for found in importer.process_complaint(c["id"]):
+            if found["type"] == "url":  # the exact page from the complaint, as in the app
+                pipeline.add_site(found["value"])
     for domain in EXPECTED:
         name = domain
-        pipeline.investigate(pipeline.add_site("http://" + domain))
+        site = db.row("SELECT id FROM sites WHERE domain=?", (domain,))
+        pipeline.investigate(site["id"] if site else pipeline.add_site("http://" + domain))
     server.shutdown()
     QUESTIONS.write_text(json.dumps(asked, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"Saved {len(asked)} questions.")

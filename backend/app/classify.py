@@ -70,6 +70,8 @@ def _menu(kind: str) -> str:
 
 
 def by_ai(c: Case, risk: dict, complaint: str) -> dict | None:
+    if not c.ok:  # no page to read, so any category would be a guess from the complaint
+        return None
     types = [x["name"] for x in configdata.categories("website_types")]
     frauds = [x["name"] for x in configdata.categories("fraud_types")]
     schema = {"type": "object", "required": ["reason", "quote", "website_type", "fraud_type"], "properties": {  # reason first, so the choice follows from it
