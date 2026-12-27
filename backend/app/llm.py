@@ -47,17 +47,26 @@ def ask_json(system: str, content: str, schema: dict, timeout: float = 180) -> d
         return None
     body = {
         "model": st["model"], "stream": False, "think": False, "format": schema, "keep_alive": "20m",
-        "options": {"temperature": 0, "num_ctx": 4096, "num_predict": 700},
+        "options": {"temperature": 0, "num_ctx": 4096, "num_predict": 900},
         "messages": [{"role": "system", "content": system}, {"role": "user", "content": content}],
     }
-    try:
-        r = httpx.post(f"{settings.OLLAMA_URL}/api/chat", json=body, timeout=timeout, trust_env=False)
-        if r.status_code == 400 and "think" in r.text:  # models without a thinking mode reject the option
-            body.pop("think")
+    problem = None
+    for temperature in (0, 0.4):  # small models sometimes loop until the answer is cut off; a second try usually works
+        body["options"]["temperature"] = temperature
+        try:
             r = httpx.post(f"{settings.OLLAMA_URL}/api/chat", json=body, timeout=timeout, trust_env=False)
-        r.raise_for_status()
-        out = json.loads(r.json()["message"]["content"])
-        return out if isinstance(out, dict) else None
-    except (httpx.HTTPError, KeyError, ValueError) as e:
-        log.warning("Local AI gave no usable answer: %s", e)
-        return None
+            if r.status_code == 400 and "think" in r.text:  # models without a thinking mode reject the option
+                body.pop("think", None)
+                r = httpx.post(f"{settings.OLLAMA_URL}/api/chat", json=body, timeout=timeout, trust_env=False)
+            r.raise_for_status()
+            out = json.loads(r.json()["message"]["content"])
+            if isinstance(out, dict):
+                return out
+            problem = "not an object"
+        except httpx.HTTPError as e:
+            problem = e
+            break
+        except (KeyError, ValueError) as e:
+            problem = e
+    log.warning("Local AI gave no usable answer: %s", problem)
+    return None
