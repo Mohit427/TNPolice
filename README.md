@@ -100,6 +100,11 @@ python demo/make_sample.py  # rebuild the sample complaint file
 
 ## Design
 
-The interface is one night city. The front page is a 3D street of made-up web addresses: the cursor is a torch, scrolling walks down the street, and the last stop looks over the whole city. Inside, the Overview draws the real cases as the same city, where height is the risk score and light is the risk level. Every page shares one background and palette.
+The front page is a flight through the real Chennai at sunrise. Scrolling flies from the Ripon Building and Chennai Central, over the Cooum and Anna Salai, past Chepauk and police headquarters, to the lighthouse on the Marina. Made-up web addresses hang over the streets, and the cursor is a torch that catches the scam sites. A small map shows where you are, and its slider moves the sun.
+
+- **Map:** 2,720 building outlines, the roads, rivers, coast, beach and parks are from [OpenStreetMap](https://www.openstreetmap.org/copyright) (© OpenStreetMap contributors, Open Database License), as packaged by the [Overture Maps Foundation](https://overturemaps.org). The map holds a height or floor count for 170 of those buildings; the other heights are estimated from the outline. Six landmarks are modelled by hand on their real spots. A few trees are mapped and the rest are planted along kerbs and in parks. `tools/map` rebuilds the file.
+- **Light:** `sky.js` works out where the sun stands over Chennai at each minute of 27 December and how the air scatters its light. The sky, haze, shadows, windows and sea all use that result.
+
+Inside, the Overview draws the real cases as the same city, where height is the risk score and light is the risk level. Every page shares one background and palette.
 
 The 3D uses [three.js](https://threejs.org), packed with the app, so nothing is loaded from the internet. On a computer without 3D, the front page keeps its text and controls and the Overview shows a flat skyline. The counting numbers, decoding addresses, spotlight rows and magnifier are written for this app and take their ideas from [React Bits](https://reactbits.dev). Lettering is Anek (Latin and Tamil) and Public Sans. Animations calm down when the computer is set to reduce motion.

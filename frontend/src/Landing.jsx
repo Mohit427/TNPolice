@@ -53,9 +53,26 @@ function Hold({ onSeal }) {
     : <button className={down ? 'hold down' : 'hold'} onPointerDown={start} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop} onContextMenu={e => e.preventDefault()} onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) start() }} onKeyUp={stop}><i aria-hidden /><span>Hold to confirm the finding</span></button>}</div>
 }
 
+const clock = m => `${Math.floor((m / 60 + 11) % 12) + 1}:${String(Math.floor(m % 60)).padStart(2, '0')} ${m < 720 ? 'AM' : 'PM'}`
+
+/** Where the camera is on the real map, and what time it is there. Dragging the time moves the sun. */
+function Guide({ spot, map, route, found, onTime }) {
+  const [own, setOwn] = useState(null)
+  const set = m => { setOwn(m); onTime(m) }
+  return <aside className={spot.k > 4.45 ? 'guide away' : 'guide'} aria-label="Where you are">
+    <svg viewBox="-1250 -2600 2500 5250" aria-hidden><path d={map} /><polyline points={route} /><g transform={`translate(${spot.x} ${spot.z}) rotate(${spot.turn * 57.3})`}><path className="view" d="M0 0L-330 -760L330 -760Z" /><circle r="95" /></g></svg>
+    <div><b>{spot.place}</b><p>{clock(spot.minute)}{own === null && <span>, 27 Dec</span>}</p>
+      {found > 0 && <p className="caught"><Flag size={15} aria-hidden />{found} of {SCAMS} scam sites caught</p>}
+      <label>Move the sun<input type="range" min="300" max="1170" value={own ?? Math.round(spot.minute)} onChange={e => set(+e.target.value)} aria-valuetext={clock(own ?? spot.minute)} /></label>
+      {own !== null && <button type="button" onClick={() => set(null)}><RotateCcw size={14} aria-hidden />Back to sunrise</button>}
+      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a></div>
+  </aside>
+}
+
 export default function Landing({ user, onIn }) {
-  const canvas = useRef(), page = useRef(), city = useRef(null)
+  const canvas = useRef(), page = useRef(), city = useRef(null), points = useRef(81)
   const [found, setFound] = useState([])
+  const [spot, setSpot] = useState(null), [plan, setPlan] = useState(null)
   const [flat, setFlat] = useState(false)
   useEffect(() => {
     let dead = false
@@ -67,37 +84,42 @@ export default function Landing({ user, onIn }) {
       city.current?.scroll(x / (s.length - 1))
     }
     const point = e => { page.current?.style.setProperty('--tx', `${e.clientX}px`); page.current?.style.setProperty('--ty', `${e.clientY}px`); city.current?.point(e.clientX, e.clientY) }
-    Promise.all([import('./street'), document.fonts.load("650 60px 'Anek Latin Variable'")]).then(([m]) => {
+    Promise.all([import('./flight'), document.fonts.load("650 60px 'Anek Latin Variable'")]).then(async ([m]) => {
       if (dead) return
-      city.current = m.buildStreet(canvas.current, { sites: SITES, calm: calm(), onFind: n => setFound(f => f.includes(n) ? f : [...f, n]) })
+      city.current = await m.buildFlight(canvas.current, { sites: SITES, calm: calm(), onFind: n => setFound(f => f.includes(n) ? f : [...f, n]), onMove: setSpot })
+      if (dead) return city.current.stop()
+      city.current.score(points.current)
+      setPlan({ map: city.current.map, route: m.route.map(p => p.map(Math.round)).join(' ') })
+      if (import.meta.env.DEV) window.__city = city.current
       scroll()
-    }).catch(() => setFlat(true)) // no 3D on this computer: the page still works without it
+    }).catch(e => { console.error(e); setFlat(true) }) // no 3D on this computer: the page still works without it
     addEventListener('scroll', scroll, { passive: true }); addEventListener('resize', scroll); addEventListener('pointermove', point, { passive: true })
     return () => { dead = true; removeEventListener('scroll', scroll); removeEventListener('resize', scroll); removeEventListener('pointermove', point); city.current?.stop(); city.current = null }
   }, [])
   const go = id => document.getElementById(id).scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' })
   return <div className="landing" ref={page}>
     <canvas ref={canvas} className="world" aria-hidden />
+    {spot && plan && !flat && <Guide spot={spot} found={found.length} {...plan} onTime={m => city.current?.time(m)} />}
     <header className="lnav"><a className="brand" href="#/"><img src="/icon.svg" alt="" width="30" height="30" />Cyber Patrol <span lang="ta">இணைய ரோந்து</span></a>
       {user ? <a className="btn torch" href="#/overview">Open the dashboard</a> : <button className="btn ghost" onClick={() => go('gate')}>Sign in</button>}</header>
     <main>
       <section className="stop hero"><div><h1>Every scam site has a tell.</h1>
         <p>Cyber Patrol reads the day’s cybercrime complaints, checks every website in them, and gives officers a scored case with the evidence attached.</p>
-        <div className="actions"><button className="btn torch big" onClick={() => go('report')}>Walk the beat<ArrowDown size={18} aria-hidden /></button>{user ? <a className="btn ghost big" href="#/overview">Open the dashboard</a> : <button className="btn ghost big" onClick={() => go('gate')}>Go straight in</button>}</div></div>
-        {!flat && <p className="tally" aria-hidden><Flag size={18} />{found.length === SCAMS ? 'Street cleared. The agent does this for every complaint.' : found.length ? `${found.length} of ${SCAMS} scam sites caught. Keep walking.` : 'You hold the torch. Catch the scam sites.'}</p>}</section>
+        <div className="actions"><button className="btn torch big" onClick={() => go('report')}>Fly the beat<ArrowDown size={18} aria-hidden /></button>{user ? <a className="btn ghost big" href="#/overview">Open the dashboard</a> : <button className="btn ghost big" onClick={() => go('gate')}>Go straight in</button>}</div></div>
+        {!flat && <p className="tally" aria-hidden><Flag size={18} />{found.length === SCAMS ? 'City cleared. The agent does this for every complaint.' : found.length ? `${found.length} of ${SCAMS} scam sites caught. Keep flying.` : 'You hold the torch. Catch the scam sites.'}</p>}</section>
 
       <section className="stop" id="report"><div><h2>Someone reports a loss</h2><p>The app reads the daily complaint file in English or Tamil and picks out every website, handle and payment ID.</p>
         <blockquote className="glass">A Telegram group <mark>@growfast_vip</mark> promised daily 5% profit. They told me to register on <mark>www.growfast-invest.test</mark> and deposit. I paid Rs 2,50,000 to <mark>ravi.trades77@ybl</mark>. Now withdrawal is blocked.</blockquote></div></section>
 
       <section className="stop broad"><div><h2>The agent walks the site</h2><p>It opens the page in a locked-down browser and follows the links most likely to show how the site takes money. It never fills in a form. Try it yourself:</p><Xray /></div></section>
 
-      <section className="stop"><div><h2>Every tell raises the score</h2><p>Fixed rules set the score, never the AI. These are 6 of this site’s 16 flags. Switch one off and watch the tower.</p><Switches onScore={n => city.current?.score(n)} /></div></section>
+      <section className="stop"><div><h2>Every tell raises the score</h2><p>Fixed rules set the score, never the AI. These are 6 of this site’s 16 flags. Switch one off and watch the tower over Chepauk.</p><Switches onScore={n => { points.current = n; city.current?.score(n) }} /></div></section>
 
       <section className="stop"><div><h2>You make the call</h2><p>The AI reads and suggests. An officer confirms or rejects, and only confirmed findings reach a notice.</p><Hold onSeal={on => city.current?.seal(on)} /></div></section>
 
       <section className="stop gate" id="gate"><div><h2>The city is yours to patrol.</h2><p>Inside, every website you check becomes a building in this city.</p>{user && <a className="btn torch big" href="#/overview">Open the dashboard<ArrowRight size={18} aria-hidden /></a>}</div>
         {!user && <SignInForm onDone={onIn} />}
-        <footer>Built for the Tamil Nadu Police Hackathon. All complaints, people and addresses shown here are made up. The AI model runs on this computer.</footer></section>
+        <footer>Built for the Tamil Nadu Police Hackathon. All complaints, people and web addresses shown here are made up and have nothing to do with the real places in the scene. Buildings and roads: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>; some heights and trees are estimated. The AI model runs on this computer.</footer></section>
     </main>
   </div>
 }
