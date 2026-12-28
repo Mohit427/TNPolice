@@ -30,6 +30,8 @@ Options: `--reset` clears stored data, `--port 8080` changes the port, `--real` 
 
 `render.yaml` deploys a public demo to [Render](https://render.com)'s free plan. It shows results prepared on a laptop (`demo/online`, made by `tools/make_online_data.py`). Login, sign-up, officer decisions, draft notices and exports work. Website checks, uploads and settings are switched off, because anyone can open it.
 
+Render's free plan puts a site to sleep after 15 quiet minutes. The demo sends one small request to its own address every 8 minutes to stay awake (`online.py`), and puts the prepared results back after 30 minutes without a visitor.
+
 ## Try it in five minutes
 
 1. Choose **Open the dashboard**, pick the **Officer** practice account, log in and choose **Load sample complaints**. The 14 complaints are made up.

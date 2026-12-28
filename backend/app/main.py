@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import auth, configdata, correlate, db, demo, export, importer, intel, llm, monitor, notices, payments, pipeline, risk, settings
+from . import auth, configdata, correlate, db, demo, export, importer, intel, llm, monitor, notices, online, payments, pipeline, risk, settings
 from .domains import registered
 
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -23,6 +23,7 @@ async def lifespan(_):
     configdata.seed()
     auth.seed_users()
     if settings.ONLINE:
+        online.start()
         yield
         return
     for s in db.rows("SELECT id FROM blacklist_sources WHERE kind='file' AND enabled=1 AND last_sync IS NULL"):
@@ -49,6 +50,8 @@ ONLINE_WRITES = re.compile(r"/api/(login|logout|signup|sites/\d+/(review|monitor
 @app.middleware("http")
 async def headers(request, call_next):
     path = request.url.path
+    if settings.ONLINE:
+        online.seen(request)
     if settings.ONLINE and path.startswith("/api/") and (path == "/api/users" or request.method not in ("GET", "HEAD") and not ONLINE_WRITES.fullmatch(path)):
         r = JSONResponse({"detail": "This is switched off in the online demo. It works in the installed app."}, 403)
     else:

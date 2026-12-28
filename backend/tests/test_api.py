@@ -150,3 +150,17 @@ def test_online_demo_refuses_risky_actions(api, monkeypatch):
     assert c.get("/api/status").json()["online"] and c.get("/api/overview").status_code == 200
     for method, path in (("POST", "sites"), ("POST", "sites/1/recheck"), ("POST", "imports"), ("PUT", "settings"), ("PUT", "users/1"), ("GET", "users"), ("POST", "demo/evolve"), ("POST", "sources")):
         assert c.request(method, "/api/" + path, json={}).status_code == 403, path
+
+
+def test_online_demo_stays_awake_and_puts_its_results_back(api, monkeypatch):
+    from backend.app import online
+    calls, restored = [], []
+    monkeypatch.setattr(online, "URL", "https://demo.example")
+    monkeypatch.setattr(online, "restore", lambda: restored.append(1))
+    monkeypatch.setattr(online, "state", {"visit": online.time.monotonic(), "changed": True})
+    online.step(lambda url, **_: calls.append(url))
+    assert calls == ["https://demo.example/api/public?awake"] and not restored
+    online.state["visit"] -= online.QUIET + 1
+    online.step(lambda url, **_: calls.append(url))
+    online.step(lambda url, **_: calls.append(url))
+    assert len(calls) == 3 and len(restored) == 1
